@@ -1,0 +1,179 @@
+import React, { useState, useRef, useEffect } from 'react';
+import { View, StyleSheet, FlatList, TextInput, TouchableOpacity, Text } from 'react-native';
+import { Send } from 'lucide-react-native';
+import { useChatStore } from '@/src/stores/chatStore';
+import { ScreenContainer, AppHeader } from '@/src/shared/components';
+import { useTheme } from '@/src/shared/theme/ThemeContext';
+import { spacing, borderRadius } from '@/src/shared/theme/spacing';
+import { typography } from '@/src/shared/theme/typography';
+import { simulateChatResponse } from '@/src/shared/utils';
+
+interface ChatAssistantScreenProps {
+  onBack: () => void;
+}
+
+export function ChatAssistantScreen({ onBack }: ChatAssistantScreenProps) {
+  const { colors, shadows } = useTheme();
+  const messages = useChatStore((state) => state.messages);
+  const addMessage = useChatStore((state) => state.addMessage);
+  const [input, setInput] = useState('');
+  const [isLoading, setIsLoading] = useState(false);
+  const listRef = useRef<FlatList>(null);
+
+  useEffect(() => {
+    listRef.current?.scrollToEnd({ animated: true });
+  }, [messages]);
+
+  const handleSend = async () => {
+    if (!input.trim()) return;
+
+    const userMessage = input.trim();
+    setInput('');
+    addMessage({
+      sender: 'user',
+      message: userMessage,
+      timestamp: new Date().toISOString(),
+    });
+
+    setIsLoading(true);
+    const response = await simulateChatResponse(userMessage);
+    setIsLoading(false);
+
+    addMessage({
+      sender: 'assistant',
+      message: response,
+      timestamp: new Date().toISOString(),
+    });
+  };
+
+  return (
+    <ScreenContainer scrollable={false}>
+      <AppHeader title="Plant Assistant" onBack={onBack} />
+
+      <FlatList
+        ref={listRef}
+        data={messages}
+        keyExtractor={(item) => item.id}
+        renderItem={({ item }) => (
+          <View
+            style={[
+              styles.messageContainer,
+              item.sender === 'user' && styles.userMessageContainer,
+            ]}
+          >
+            <View
+              style={[
+                styles.messageBubble,
+                { backgroundColor: colors.surfaceSecondary },
+                item.sender === 'user' && { backgroundColor: colors.primary },
+              ]}
+            >
+              <Text
+                style={[
+                  styles.messageText,
+                  { color: colors.text },
+                  item.sender === 'user' && { color: colors.textInverse },
+                ]}
+              >
+                {item.message}
+              </Text>
+            </View>
+          </View>
+        )}
+        contentContainerStyle={styles.messagesContent}
+        scrollEnabled={true}
+      />
+
+      {isLoading && (
+        <View style={[styles.typingContainer, { backgroundColor: colors.surfaceSecondary }]}>
+          <Text style={[styles.typingText, { color: colors.textSecondary }]}>
+            Assistant is typing...
+          </Text>
+        </View>
+      )}
+
+      <View style={[styles.inputContainer, { backgroundColor: colors.surface, borderTopColor: colors.borderLight }]}>
+        <TextInput
+          style={[
+            styles.input,
+            { backgroundColor: colors.surfaceSecondary, color: colors.text },
+          ]}
+          placeholder="Ask about plant care..."
+          value={input}
+          onChangeText={setInput}
+          placeholderTextColor={colors.textTertiary}
+          editable={!isLoading}
+        />
+        <TouchableOpacity
+          style={[
+            styles.sendButton,
+            { backgroundColor: colors.primary },
+            (!input.trim() || isLoading) && styles.sendButtonDisabled,
+          ]}
+          onPress={handleSend}
+          disabled={!input.trim() || isLoading}
+        >
+          <Send size={18} color={colors.textInverse} />
+        </TouchableOpacity>
+      </View>
+    </ScreenContainer>
+  );
+}
+
+const styles = StyleSheet.create({
+  messagesContent: {
+    paddingHorizontal: spacing.lg,
+    paddingVertical: spacing.md,
+  },
+  messageContainer: {
+    marginBottom: spacing.md,
+    alignItems: 'flex-start',
+  },
+  userMessageContainer: {
+    alignItems: 'flex-end',
+  },
+  messageBubble: {
+    maxWidth: '80%',
+    borderRadius: borderRadius.lg,
+    paddingHorizontal: spacing.md,
+    paddingVertical: spacing.sm + 2,
+  },
+  messageText: {
+    ...typography.body,
+    lineHeight: 22,
+  },
+  typingContainer: {
+    paddingHorizontal: spacing.lg,
+    paddingVertical: spacing.sm,
+  },
+  typingText: {
+    ...typography.small,
+    fontStyle: 'italic',
+  },
+  inputContainer: {
+    flexDirection: 'row',
+    paddingHorizontal: spacing.lg,
+    paddingVertical: spacing.md,
+    borderTopWidth: 1,
+    gap: spacing.sm,
+    alignItems: 'center',
+  },
+  input: {
+    flex: 1,
+    borderRadius: borderRadius.full,
+    paddingHorizontal: spacing.md,
+    paddingVertical: spacing.sm + 2,
+    ...typography.body,
+    minHeight: 44,
+  },
+  sendButton: {
+    width: 44,
+    height: 44,
+    borderRadius: 22,
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  sendButtonDisabled: {
+    opacity: 0.4,
+  },
+});

@@ -1,0 +1,93 @@
+import React, { useState } from 'react';
+import { View, StyleSheet, FlatList, TouchableOpacity, Text } from 'react-native';
+import { useAlertsStore } from '@/src/stores/alertsStore';
+import { ScreenContainer, AppHeader } from '@/src/shared/components';
+import { AlertCard } from '../components/AlertCard';
+import { useTheme } from '@/src/shared/theme/ThemeContext';
+import { spacing, borderRadius } from '@/src/shared/theme/spacing';
+import { typography } from '@/src/shared/theme/typography';
+
+interface AlertsScreenProps {
+  onBack: () => void;
+}
+
+export function AlertsScreen({ onBack }: AlertsScreenProps) {
+  const { colors } = useTheme();
+  const alerts = useAlertsStore((state) => state.alerts);
+  const markAsRead = useAlertsStore((state) => state.markAsRead);
+  const [filter, setFilter] = useState<'all' | 'tasks' | 'urgent'>('all');
+
+  const filteredAlerts = alerts.filter((alert) => {
+    if (filter === 'tasks') return alert.type === 'water' || alert.type === 'fertilize';
+    if (filter === 'urgent') return alert.priority === 'urgent' || alert.priority === 'high';
+    return true;
+  });
+
+  const filters = [
+    { key: 'all', label: 'All' },
+    { key: 'tasks', label: 'Tasks' },
+    { key: 'urgent', label: 'Urgent' },
+  ] as const;
+
+  return (
+    <ScreenContainer scrollable={false}>
+      <AppHeader title="Alerts" onBack={onBack} />
+
+      <View style={[styles.filterContainer, { backgroundColor: colors.background }]}>
+        {filters.map((f) => (
+          <TouchableOpacity
+            key={f.key}
+            style={[
+              styles.filterChip,
+              { borderColor: colors.border, backgroundColor: colors.surface },
+              filter === f.key && { backgroundColor: colors.error, borderColor: colors.error },
+            ]}
+            onPress={() => setFilter(f.key)}
+          >
+            <Text
+              style={[
+                styles.filterText,
+                { color: colors.text },
+                filter === f.key && { color: colors.textInverse },
+              ]}
+            >
+              {f.label}
+            </Text>
+          </TouchableOpacity>
+        ))}
+      </View>
+
+      <FlatList
+        data={filteredAlerts}
+        keyExtractor={(item) => item.id}
+        renderItem={({ item }) => (
+          <AlertCard alert={item} onPress={() => markAsRead(item.id)} />
+        )}
+        contentContainerStyle={styles.listContent}
+      />
+    </ScreenContainer>
+  );
+}
+
+const styles = StyleSheet.create({
+  filterContainer: {
+    flexDirection: 'row',
+    paddingHorizontal: spacing.lg,
+    paddingVertical: spacing.xs,
+    gap: spacing.sm,
+  },
+  filterChip: {
+    paddingHorizontal: spacing.md,
+    paddingVertical: spacing.sm,
+    borderRadius: borderRadius.full,
+    borderWidth: 1.5,
+  },
+  filterText: {
+    ...typography.smallBold,
+  },
+  listContent: {
+    paddingHorizontal: spacing.lg,
+    paddingVertical: spacing.sm,
+    paddingBottom: spacing.xxl,
+  },
+});
