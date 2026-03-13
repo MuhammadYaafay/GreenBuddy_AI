@@ -1,6 +1,7 @@
 import React, { useState, useCallback, useRef } from 'react';
 import { View, StyleSheet, Platform, Animated } from 'react-native';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
+import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { useNavigation } from '@react-navigation/native';
 import { Home, Leaf, Camera, Bell, User } from 'lucide-react-native';
 import { useTheme } from '@/src/shared/theme/ThemeContext';
@@ -31,433 +32,411 @@ import { RecommendationsScreen } from '@/src/features/care/screens/Recommendatio
 import { CareScheduleScreen } from '@/src/features/care/screens/CareScheduleScreen';
 
 const Tab = createBottomTabNavigator();
+const HomeStackNav = createNativeStackNavigator();
+const PlantsStackNav = createNativeStackNavigator();
+const ScanStackNav = createNativeStackNavigator();
+const ProfileStackNav = createNativeStackNavigator();
 
 function HomeStack({ resetKey }: { resetKey: number }) {
-  const [currentScreen, setCurrentScreen] = useState<
-    'home' | 'plantDetails' | 'scan' | 'scanProcessing' | 'plantSelectChat' | 'chat' | 'schedule' | 'analytics' | 'plantSelectAnalytics' | 'history' | 'scanResults' | 'add' | 'treatment'
-  >('home');
-  const [selectedPlantId, setSelectedPlantId] = useState('');
-  const [selectedChatPlant, setSelectedChatPlant] = useState<Plant | null>(null);
-  const [chatOrigin, setChatOrigin] = useState<'list' | 'details'>('list');
-  const [analyticsOrigin, setAnalyticsOrigin] = useState<'list' | 'details'>('list');
-  const [selectedScanId, setSelectedScanId] = useState('');
+  const { colors } = useTheme();
   const plants = usePlantsStore((state) => state.plants);
   const navigation = useNavigation();
+  const stackNavigationRef = useRef<any>(null);
 
-  // Reset to home when resetKey changes (tab pressed while already on Home tab)
+  // Reset to home when resetKey changes
   React.useEffect(() => {
-    if (resetKey > 0) {
-      setCurrentScreen('home');
+    if (resetKey > 0 && stackNavigationRef.current) {
+      stackNavigationRef.current.reset({
+        index: 0,
+        routes: [{ name: 'Home' }],
+      });
     }
   }, [resetKey]);
 
-  if (currentScreen === 'plantDetails') {
-    return (
-      <PlantDetailsScreen
-        plantId={selectedPlantId}
-        onBack={() => setCurrentScreen('home')}
-        onScan={() => setCurrentScreen('scan')}
-        onChat={() => {
-          const plant = plants.find((p: Plant) => p.id === selectedPlantId);
-          if (plant) setSelectedChatPlant(plant);
-          setChatOrigin('details');
-          setCurrentScreen('chat');
-        }}
-        onAnalytics={() => {
-          setAnalyticsOrigin('details');
-          setCurrentScreen('analytics');
-        }}
-        onViewScanHistory={() => setCurrentScreen('history')}
-      />
-    );
-  }
-
-  if (currentScreen === 'analytics') {
-    return (
-      <ViewAnalyticsScreen
-        plantId={selectedPlantId}
-        onBack={() => {
-          if (analyticsOrigin === 'details') {
-            setCurrentScreen('plantDetails');
-          } else {
-            setCurrentScreen('plantSelectAnalytics');
-          }
-        }}
-      />
-    );
-  }
-
-  if (currentScreen === 'plantSelectAnalytics') {
-    return (
-      <PlantSelectForAnalyticsScreen
-        onSelectPlant={(plant) => {
-          setSelectedPlantId(plant.id);
-          setAnalyticsOrigin('list');
-          setCurrentScreen('analytics');
-        }}
-        onBack={() => setCurrentScreen('home')}
-      />
-    );
-  }
-
-  if (currentScreen === 'history') {
-    return (
-      <PlantScanHistoryScreen
-        plantId={selectedPlantId}
-        onBack={() => setCurrentScreen('plantDetails')}
-        onSelectScan={(scanId) => {
-          setSelectedScanId(scanId);
-          setCurrentScreen('scanResults');
-        }}
-      />
-    );
-  }
-
-  if (currentScreen === 'scanResults') {
-    return (
-      <ScanResultsScreen
-        scanId={selectedScanId}
-        onBack={() => setCurrentScreen('history')}
-        onViewTreatment={() => setCurrentScreen('treatment')}
-        onAskAI={() => {
-          const plant = plants.find((p: Plant) => p.id === selectedPlantId);
-          if (plant) setSelectedChatPlant(plant);
-          setChatOrigin('details');
-          setCurrentScreen('chat');
-        }}
-      />
-    );
-  }
-
-  if (currentScreen === 'treatment') {
-    return (
-      <RecommendationsScreen
-        onBack={() => setCurrentScreen('scanResults')}
-        onAddToSchedule={() => setCurrentScreen('schedule')}
-      />
-    );
-  }
-
-  if (currentScreen === 'scan') {
-    return (
-      <CameraScanScreen
-        onCapture={() => setCurrentScreen('scanProcessing')}
-        onUpload={() => setCurrentScreen('scanProcessing')}
-        onBack={() => setCurrentScreen('plantDetails')}
-        onSelectScan={() => setCurrentScreen('history')}
-      />
-    );
-  }
-
-  if (currentScreen === 'scanProcessing') {
-    return (
-      <ProcessingScanScreen
-        onComplete={() => {
-          setSelectedScanId('1'); // Mock ID for the new scan
-          setCurrentScreen('scanResults');
-        }}
-        onCancel={() => setCurrentScreen('scan')}
-      />
-    );
-  }
-
-  if (currentScreen === 'plantSelectChat') {
-    return (
-      <PlantSelectForChatScreen
-        onSelectPlant={(plant) => {
-          setSelectedChatPlant(plant);
-          setChatOrigin('list');
-          setCurrentScreen('chat');
-        }}
-        onBack={() => setCurrentScreen('home')}
-      />
-    );
-  }
-
-  if (currentScreen === 'chat') {
-    return (
-      <ChatAssistantScreen
-        onBack={() => {
-          if (chatOrigin === 'details') {
-            setCurrentScreen('plantDetails');
-          } else {
-            setCurrentScreen('plantSelectChat');
-          }
-        }}
-        selectedPlant={selectedChatPlant ?? undefined}
-      />
-    );
-  }
-
-  if (currentScreen === 'schedule') {
-    return <CareScheduleScreen onBack={() => setCurrentScreen('home')} />;
-  }
-
-  if (currentScreen === 'add') {
-    return (
-      <AddPlantScreen
-        onSuccess={() => setCurrentScreen('home')}
-        onCancel={() => setCurrentScreen('home')}
-      />
-    );
-  }
-
   return (
-    <HomeScreen
-      onViewInsights={() => setCurrentScreen('plantSelectAnalytics')}
-      onAskAI={() => {
-        setChatOrigin('list');
-        setCurrentScreen('plantSelectChat');
+    <HomeStackNav.Navigator
+      screenOptions={{
+        headerShown: false,
+        contentStyle: { backgroundColor: colors.background },
+        animation: 'slide_from_right',
       }}
-      onViewAlerts={() => {
-        (navigation as any).navigate('AlertsTab');
+      screenListeners={{
+        state: (e) => {
+          // Keep a reference to the nested navigation object
+          stackNavigationRef.current = (e.target as any);
+        },
       }}
-      onSelectPlant={(id) => {
-        setSelectedPlantId(id);
-        setCurrentScreen('plantDetails');
-      }}
-      onAddPlant={() => setCurrentScreen('add')}
-      onViewSchedule={() => setCurrentScreen('schedule')}
-      onViewAllPlants={() => {
-        (navigation as any).navigate('PlantsTab');
-      }}
-    />
+    >
+      <HomeStackNav.Screen name="Home">
+        {(props) => (
+          <HomeScreen
+            onViewInsights={() => props.navigation.navigate('PlantSelectAnalytics')}
+            onAskAI={() => props.navigation.navigate('PlantSelectChat', { origin: 'list' })}
+            onViewAlerts={() => (navigation as any).navigate('AlertsTab')}
+            onSelectPlant={(id) => props.navigation.navigate('PlantDetails', { plantId: id })}
+            onAddPlant={() => props.navigation.navigate('AddPlant')}
+            onViewSchedule={() => props.navigation.navigate('Schedule')}
+            onViewAllPlants={() => (navigation as any).navigate('PlantsTab')}
+          />
+        )}
+      </HomeStackNav.Screen>
+
+      <HomeStackNav.Screen name="PlantDetails">
+        {(props: any) => (
+          <PlantDetailsScreen
+            plantId={props.route.params.plantId}
+            onBack={() => props.navigation.goBack()}
+            onScan={() => props.navigation.navigate('Scan')}
+            onChat={() => {
+              const plant = plants.find((p: Plant) => p.id === props.route.params.plantId);
+              props.navigation.navigate('Chat', { selectedChatPlant: plant, origin: 'details' });
+            }}
+            onAnalytics={() => props.navigation.navigate('Analytics', { plantId: props.route.params.plantId, origin: 'details' })}
+            onViewScanHistory={() => props.navigation.navigate('History', { plantId: props.route.params.plantId })}
+          />
+        )}
+      </HomeStackNav.Screen>
+
+      <HomeStackNav.Screen name="Analytics">
+        {(props: any) => (
+          <ViewAnalyticsScreen
+            plantId={props.route.params.plantId}
+            onBack={() => props.navigation.goBack()}
+          />
+        )}
+      </HomeStackNav.Screen>
+
+      <HomeStackNav.Screen name="PlantSelectAnalytics">
+        {(props) => (
+          <PlantSelectForAnalyticsScreen
+            onSelectPlant={(plant) => props.navigation.navigate('Analytics', { plantId: plant.id, origin: 'list' })}
+            onBack={() => props.navigation.goBack()}
+          />
+        )}
+      </HomeStackNav.Screen>
+
+      <HomeStackNav.Screen name="History">
+        {(props: any) => (
+          <PlantScanHistoryScreen
+            plantId={props.route.params.plantId}
+            onBack={() => props.navigation.goBack()}
+            onSelectScan={(scanId) => props.navigation.navigate('ScanResults', { scanId })}
+          />
+        )}
+      </HomeStackNav.Screen>
+
+      <HomeStackNav.Screen name="ScanResults">
+        {(props: any) => (
+          <ScanResultsScreen
+            scanId={props.route.params.scanId}
+            onBack={() => props.navigation.goBack()}
+            onViewTreatment={() => props.navigation.navigate('Treatment')}
+            onAskAI={() => {
+              const plant = plants.find((p: Plant) => p.id === props.route.params.plantId);
+              props.navigation.navigate('Chat', { selectedChatPlant: plant, origin: 'details' });
+            }}
+          />
+        )}
+      </HomeStackNav.Screen>
+
+      <HomeStackNav.Screen name="Treatment">
+        {(props) => (
+          <RecommendationsScreen
+            onBack={() => props.navigation.goBack()}
+            onAddToSchedule={() => props.navigation.navigate('Schedule')}
+          />
+        )}
+      </HomeStackNav.Screen>
+
+      <HomeStackNav.Screen name="Scan">
+        {(props) => (
+          <CameraScanScreen
+            onCapture={() => props.navigation.navigate('ScanProcessing')}
+            onUpload={() => props.navigation.navigate('ScanProcessing')}
+            onBack={() => props.navigation.goBack()}
+            onSelectScan={() => props.navigation.navigate('History')}
+          />
+        )}
+      </HomeStackNav.Screen>
+
+      <HomeStackNav.Screen name="ScanProcessing">
+        {(props) => (
+          <ProcessingScanScreen
+            onComplete={() => props.navigation.navigate('ScanResults', { scanId: '1' })}
+            onCancel={() => props.navigation.goBack()}
+          />
+        )}
+      </HomeStackNav.Screen>
+
+      <HomeStackNav.Screen name="PlantSelectChat">
+        {(props) => (
+          <PlantSelectForChatScreen
+            onSelectPlant={(plant) => props.navigation.navigate('Chat', { selectedChatPlant: plant, origin: 'list' })}
+            onBack={() => props.navigation.goBack()}
+          />
+        )}
+      </HomeStackNav.Screen>
+
+      <HomeStackNav.Screen name="Chat">
+        {(props: any) => (
+          <ChatAssistantScreen
+            onBack={() => props.navigation.goBack()}
+            selectedPlant={props.route.params?.selectedChatPlant ?? undefined}
+          />
+        )}
+      </HomeStackNav.Screen>
+
+      <HomeStackNav.Screen name="Schedule">
+        {(props) => <CareScheduleScreen onBack={() => props.navigation.goBack()} />}
+      </HomeStackNav.Screen>
+
+      <HomeStackNav.Screen name="AddPlant">
+        {(props) => (
+          <AddPlantScreen
+            onSuccess={() => props.navigation.goBack()}
+            onCancel={() => props.navigation.goBack()}
+          />
+        )}
+      </HomeStackNav.Screen>
+    </HomeStackNav.Navigator>
   );
 }
 
 function PlantsStack({ resetKey }: { resetKey: number }) {
-  const [currentScreen, setCurrentScreen] = useState<'list' | 'details' | 'add' | 'analytics' | 'history' | 'scanResults' | 'chat' | 'treatment' | 'scan' | 'scanProcessing'>('list');
-  const [selectedPlantId, setSelectedPlantId] = useState('');
-  const [selectedScanId, setSelectedScanId] = useState('');
-  const [selectedChatPlant, setSelectedChatPlant] = useState<Plant | null>(null);
-  const [chatOrigin, setChatOrigin] = useState<'list' | 'details'>('list');
-  const [analyticsOrigin, setAnalyticsOrigin] = useState<'list' | 'details'>('list');
+  const { colors } = useTheme();
   const plants = usePlantsStore((state) => state.plants);
   const navigation = useNavigation();
+  const stackNavigationRef = useRef<any>(null);
 
   React.useEffect(() => {
-    if (resetKey > 0) {
-      setCurrentScreen('list');
+    if (resetKey > 0 && stackNavigationRef.current) {
+      stackNavigationRef.current.reset({
+        index: 0,
+        routes: [{ name: 'List' }],
+      });
     }
   }, [resetKey]);
 
-  if (currentScreen === 'details') {
-    return (
-      <PlantDetailsScreen
-        plantId={selectedPlantId}
-        onBack={() => setCurrentScreen('list')}
-        onScan={() => setCurrentScreen('scan')} 
-        onChat={() => {
-          const plant = plants.find((p: Plant) => p.id === selectedPlantId);
-          if (plant) setSelectedChatPlant(plant);
-          setChatOrigin('details');
-          setCurrentScreen('chat');
-        }}
-        onViewScanHistory={() => setCurrentScreen('history')}
-        onAnalytics={() => {
-          setAnalyticsOrigin('details');
-          setCurrentScreen('analytics');
-        }}
-      />
-    );
-  }
-
-  if (currentScreen === 'chat') {
-    return (
-      <ChatAssistantScreen
-        onBack={() => setCurrentScreen('details')}
-        selectedPlant={selectedChatPlant ?? undefined}
-      />
-    );
-  }
-
-  if (currentScreen === 'analytics') {
-    return (
-      <ViewAnalyticsScreen
-        plantId={selectedPlantId}
-        onBack={() => setCurrentScreen('details')}
-      />
-    );
-  }
-
-  if (currentScreen === 'history') {
-    return (
-      <PlantScanHistoryScreen
-        plantId={selectedPlantId}
-        onBack={() => setCurrentScreen('details')}
-        onSelectScan={(scanId) => {
-          setSelectedScanId(scanId);
-          setCurrentScreen('scanResults');
-        }}
-      />
-    );
-  }
-
-  if (currentScreen === 'scanResults') {
-    return (
-      <ScanResultsScreen
-        scanId={selectedScanId}
-        onBack={() => setCurrentScreen('history')}
-        onViewTreatment={() => setCurrentScreen('treatment')}
-        onAskAI={() => {
-          const plant = plants.find((p: Plant) => p.id === selectedPlantId);
-          if (plant) setSelectedChatPlant(plant);
-          setChatOrigin('details');
-          setCurrentScreen('chat');
-        }}
-      />
-    );
-  }
-
-  if (currentScreen === 'treatment') {
-    return (
-      <RecommendationsScreen
-        onBack={() => setCurrentScreen('scanResults')}
-        onAddToSchedule={() => {
-          (navigation as any).navigate('ScheduleTab');
-        }}
-      />
-    );
-  }
-
-  if (currentScreen === 'scan') {
-    return (
-      <CameraScanScreen
-        onCapture={() => setCurrentScreen('scanProcessing')}
-        onUpload={() => setCurrentScreen('scanProcessing')}
-        onBack={() => setCurrentScreen('details')}
-        onSelectScan={() => setCurrentScreen('history')}
-      />
-    );
-  }
-
-  if (currentScreen === 'scanProcessing') {
-    return (
-      <ProcessingScanScreen
-        onComplete={() => {
-          setSelectedScanId('1');
-          setCurrentScreen('scanResults');
-        }}
-        onCancel={() => setCurrentScreen('scan')}
-      />
-    );
-  }
-
-  if (currentScreen === 'add') {
-    return (
-      <AddPlantScreen
-        onSuccess={() => setCurrentScreen('list')}
-        onCancel={() => setCurrentScreen('list')}
-      />
-    );
-  }
-
   return (
-    <MyPlantsScreen
-      onBack={() => {}}
-      onAddPlant={() => setCurrentScreen('add')}
-      onSelectPlant={(id) => {
-        setSelectedPlantId(id);
-        setCurrentScreen('details');
+    <PlantsStackNav.Navigator
+      screenOptions={{
+        headerShown: false,
+        contentStyle: { backgroundColor: colors.background },
+        animation: 'slide_from_right',
       }}
-    />
+      screenListeners={{
+        state: (e) => {
+          stackNavigationRef.current = (e.target as any);
+        },
+      }}
+    >
+      <PlantsStackNav.Screen name="List">
+        {(props) => (
+          <MyPlantsScreen
+            onBack={() => {}}
+            onAddPlant={() => props.navigation.navigate('AddPlant')}
+            onSelectPlant={(id) => props.navigation.navigate('Details', { plantId: id })}
+          />
+        )}
+      </PlantsStackNav.Screen>
+
+      <PlantsStackNav.Screen name="Details">
+        {(props: any) => (
+          <PlantDetailsScreen
+            plantId={props.route.params.plantId}
+            onBack={() => props.navigation.goBack()}
+            onScan={() => props.navigation.navigate('Scan')}
+            onChat={() => {
+              const plant = plants.find((p: Plant) => p.id === props.route.params.plantId);
+              props.navigation.navigate('Chat', { selectedChatPlant: plant });
+            }}
+            onViewScanHistory={() => props.navigation.navigate('History', { plantId: props.route.params.plantId })}
+            onAnalytics={() => props.navigation.navigate('Analytics', { plantId: props.route.params.plantId })}
+          />
+        )}
+      </PlantsStackNav.Screen>
+
+      <PlantsStackNav.Screen name="Chat">
+        {(props: any) => (
+          <ChatAssistantScreen
+            onBack={() => props.navigation.goBack()}
+            selectedPlant={props.route.params?.selectedChatPlant ?? undefined}
+          />
+        )}
+      </PlantsStackNav.Screen>
+
+      <PlantsStackNav.Screen name="Analytics">
+        {(props: any) => (
+          <ViewAnalyticsScreen
+            plantId={props.route.params.plantId}
+            onBack={() => props.navigation.goBack()}
+          />
+        )}
+      </PlantsStackNav.Screen>
+
+      <PlantsStackNav.Screen name="History">
+        {(props: any) => (
+          <PlantScanHistoryScreen
+            plantId={props.route.params.plantId}
+            onBack={() => props.navigation.goBack()}
+            onSelectScan={(scanId) => props.navigation.navigate('ScanResults', { scanId, plantId: props.route.params.plantId })}
+          />
+        )}
+      </PlantsStackNav.Screen>
+
+      <PlantsStackNav.Screen name="ScanResults">
+        {(props: any) => (
+          <ScanResultsScreen
+            scanId={props.route.params.scanId}
+            onBack={() => props.navigation.goBack()}
+            onViewTreatment={() => props.navigation.navigate('Treatment')}
+            onAskAI={() => {
+              const plant = plants.find((p: Plant) => p.id === props.route.params.plantId);
+              props.navigation.navigate('Chat', { selectedChatPlant: plant });
+            }}
+          />
+        )}
+      </PlantsStackNav.Screen>
+
+      <PlantsStackNav.Screen name="Treatment">
+        {(props) => (
+          <RecommendationsScreen
+            onBack={() => props.navigation.goBack()}
+            onAddToSchedule={() => (navigation as any).navigate('ScheduleTab')}
+          />
+        )}
+      </PlantsStackNav.Screen>
+
+      <PlantsStackNav.Screen name="Scan">
+        {(props) => (
+          <CameraScanScreen
+            onCapture={() => props.navigation.navigate('ScanProcessing')}
+            onUpload={() => props.navigation.navigate('ScanProcessing')}
+            onBack={() => props.navigation.goBack()}
+            onSelectScan={() => props.navigation.navigate('History')}
+          />
+        )}
+      </PlantsStackNav.Screen>
+
+      <PlantsStackNav.Screen name="ScanProcessing">
+        {(props) => (
+          <ProcessingScanScreen
+            onComplete={() => props.navigation.navigate('ScanResults', { scanId: '1' })}
+            onCancel={() => props.navigation.goBack()}
+          />
+        )}
+      </PlantsStackNav.Screen>
+
+      <PlantsStackNav.Screen name="AddPlant">
+        {(props) => (
+          <AddPlantScreen
+            onSuccess={() => props.navigation.goBack()}
+            onCancel={() => props.navigation.goBack()}
+          />
+        )}
+      </PlantsStackNav.Screen>
+    </PlantsStackNav.Navigator>
   );
 }
 
 function ScanStack({ resetKey }: { resetKey: number }) {
-  const [currentScreen, setCurrentScreen] = useState<
-    'selectPlant' | 'camera' | 'processing' | 'results' | 'error' | 'explain' | 'recommendations' | 'chat'
-  >('selectPlant');
-  const [selectedPlant, setSelectedPlant] = useState<Plant | null>(null);
-  const [selectedScanId, setSelectedScanId] = useState('');
+  const { colors } = useTheme();
   const navigation = useNavigation();
+  const stackNavigationRef = useRef<any>(null);
 
   React.useEffect(() => {
-    if (resetKey > 0) {
-      setCurrentScreen('selectPlant');
-      setSelectedPlant(null);
+    if (resetKey > 0 && stackNavigationRef.current) {
+      stackNavigationRef.current.reset({
+        index: 0,
+        routes: [{ name: 'SelectPlant' }],
+      });
     }
   }, [resetKey]);
 
-  if (currentScreen === 'camera') {
-    return (
-      <CameraScanScreen
-        selectedPlant={selectedPlant ?? undefined}
-        onCapture={() => setCurrentScreen('processing')}
-        onUpload={() => setCurrentScreen('processing')}
-        onBack={() => setCurrentScreen('selectPlant')}
-        onSelectScan={(scanId) => {
-          setSelectedScanId(scanId);
-          setCurrentScreen('results');
-        }}
-      />
-    );
-  }
-
-  if (currentScreen === 'processing') {
-    return (
-      <ProcessingScanScreen
-        onComplete={() => {
-          setCurrentScreen('results');
-          setSelectedScanId('1');
-        }}
-        onCancel={() => setCurrentScreen('camera')}
-      />
-    );
-  }
-
-  if (currentScreen === 'results') {
-    return (
-      <ScanResultsScreen
-        scanId={selectedScanId}
-        onBack={() => setCurrentScreen('camera')}
-        onViewTreatment={() => setCurrentScreen('recommendations')}
-        onAskAI={() => setCurrentScreen('chat')}
-      />
-    );
-  }
-
-  if (currentScreen === 'recommendations') {
-    return (
-      <RecommendationsScreen
-        onBack={() => setCurrentScreen('results')}
-        onAddToSchedule={() => (navigation as any).navigate('ScheduleTab')}
-      />
-    );
-  }
-
-  if (currentScreen === 'explain') {
-    return (
-      <ExplainableDiagnosisScreen onBack={() => setCurrentScreen('results')} />
-    );
-  }
-
-  if (currentScreen === 'chat') {
-    return (
-      <ChatAssistantScreen
-        onBack={() => setCurrentScreen('results')}
-        selectedPlant={selectedPlant ?? undefined}
-      />
-    );
-  }
-
-  if (currentScreen === 'error') {
-    return (
-      <ScanErrorScreen
-        onRetry={() => setCurrentScreen('camera')}
-        onBack={() => setCurrentScreen('selectPlant')}
-      />
-    );
-  }
-
-  // Default: plant selection screen
   return (
-    <PlantSelectForScanScreen
-      onSelectPlant={(plant) => {
-        setSelectedPlant(plant);
-        setCurrentScreen('camera');
+    <ScanStackNav.Navigator
+      screenOptions={{
+        headerShown: false,
+        contentStyle: { backgroundColor: colors.background },
+        animation: 'slide_from_right',
       }}
-    />
+      screenListeners={{
+        state: (e) => {
+          stackNavigationRef.current = (e.target as any);
+        },
+      }}
+    >
+      <ScanStackNav.Screen name="SelectPlant">
+        {(props) => (
+          <PlantSelectForScanScreen
+            onSelectPlant={(plant) => props.navigation.navigate('Camera', { selectedPlant: plant })}
+          />
+        )}
+      </ScanStackNav.Screen>
+
+      <ScanStackNav.Screen name="Camera">
+        {(props: any) => (
+          <CameraScanScreen
+            selectedPlant={props.route.params?.selectedPlant}
+            onCapture={() => props.navigation.navigate('Processing')}
+            onUpload={() => props.navigation.navigate('Processing')}
+            onBack={() => props.navigation.goBack()}
+            onSelectScan={(scanId) => props.navigation.navigate('Results', { scanId })}
+          />
+        )}
+      </ScanStackNav.Screen>
+
+      <ScanStackNav.Screen name="Processing">
+        {(props) => (
+          <ProcessingScanScreen
+            onComplete={() => props.navigation.navigate('Results', { scanId: '1' })}
+            onCancel={() => props.navigation.goBack()}
+          />
+        )}
+      </ScanStackNav.Screen>
+
+      <ScanStackNav.Screen name="Results">
+        {(props: any) => (
+          <ScanResultsScreen
+            scanId={props.route.params.scanId}
+            onBack={() => props.navigation.goBack()}
+            onViewTreatment={() => props.navigation.navigate('Recommendations')}
+            onAskAI={() => props.navigation.navigate('Chat', { selectedPlant: props.route.params?.selectedPlant })}
+          />
+        )}
+      </ScanStackNav.Screen>
+
+      <ScanStackNav.Screen name="Recommendations">
+        {(props) => (
+          <RecommendationsScreen
+            onBack={() => props.navigation.goBack()}
+            onAddToSchedule={() => (navigation as any).navigate('ScheduleTab')}
+          />
+        )}
+      </ScanStackNav.Screen>
+
+      <ScanStackNav.Screen name="Explain">
+        {(props) => <ExplainableDiagnosisScreen onBack={() => props.navigation.goBack()} />}
+      </ScanStackNav.Screen>
+
+      <ScanStackNav.Screen name="Chat">
+        {(props: any) => (
+          <ChatAssistantScreen
+            onBack={() => props.navigation.goBack()}
+            selectedPlant={props.route.params?.selectedPlant}
+          />
+        )}
+      </ScanStackNav.Screen>
+
+      <ScanStackNav.Screen name="Error">
+        {(props) => (
+          <ScanErrorScreen
+            onRetry={() => props.navigation.navigate('Camera')}
+            onBack={() => props.navigation.goBack()}
+          />
+        )}
+      </ScanStackNav.Screen>
+    </ScanStackNav.Navigator>
   );
 }
 
@@ -466,40 +445,61 @@ function AlertsStack() {
 }
 
 function ProfileStack({ onLogout, resetKey }: { onLogout: () => void; resetKey: number }) {
-  const [currentScreen, setCurrentScreen] = useState<'settings' | 'profile' | 'edit'>('settings');
+  const { colors } = useTheme();
+  const stackNavigationRef = useRef<any>(null);
 
   React.useEffect(() => {
-    if (resetKey > 0) {
-      setCurrentScreen('settings');
+    if (resetKey > 0 && stackNavigationRef.current) {
+      stackNavigationRef.current.reset({
+        index: 0,
+        routes: [{ name: 'Settings' }],
+      });
     }
   }, [resetKey]);
 
-  if (currentScreen === 'profile') {
-    return (
-      <UserProfileScreen
-        onBack={() => setCurrentScreen('settings')}
-        onLogout={onLogout}
-        onEditProfile={() => setCurrentScreen('edit')}
-      />
-    );
-  }
-
-  if (currentScreen === 'edit') {
-    return (
-      <EditProfileScreen
-        onBack={() => setCurrentScreen('settings')}
-        onSave={() => setCurrentScreen('settings')}
-      />
-    );
-  }
-
   return (
-    <ProfileSettingsScreen
-      onBack={() => {}}
-      onLogout={onLogout}
-      onViewProfile={() => setCurrentScreen('profile')}
-      onEditProfile={() => setCurrentScreen('edit')}
-    />
+    <ProfileStackNav.Navigator
+      screenOptions={{
+        headerShown: false,
+        contentStyle: { backgroundColor: colors.background },
+        animation: 'slide_from_right',
+      }}
+      screenListeners={{
+        state: (e) => {
+          stackNavigationRef.current = (e.target as any);
+        },
+      }}
+    >
+      <ProfileStackNav.Screen name="Settings">
+        {(props) => (
+          <ProfileSettingsScreen
+            onBack={() => {}}
+            onLogout={onLogout}
+            onViewProfile={() => props.navigation.navigate('Profile')}
+            onEditProfile={() => props.navigation.navigate('Edit')}
+          />
+        )}
+      </ProfileStackNav.Screen>
+
+      <ProfileStackNav.Screen name="Profile">
+        {(props) => (
+          <UserProfileScreen
+            onBack={() => props.navigation.goBack()}
+            onLogout={onLogout}
+            onEditProfile={() => props.navigation.navigate('Edit')}
+          />
+        )}
+      </ProfileStackNav.Screen>
+
+      <ProfileStackNav.Screen name="Edit">
+        {(props) => (
+          <EditProfileScreen
+            onBack={() => props.navigation.goBack()}
+            onSave={() => props.navigation.goBack()}
+          />
+        )}
+      </ProfileStackNav.Screen>
+    </ProfileStackNav.Navigator>
   );
 }
 
@@ -691,6 +691,14 @@ export function BottomTabs({ onLogout = () => {} }: BottomTabsProps) {
         headerShown: false,
         tabBarActiveTintColor: colors.tabBarActive,
         tabBarInactiveTintColor: colors.tabBarInactive,
+        animation: 'fade',
+        animationConfig: {
+          fade: {
+            config: {
+              duration: 400,
+            },
+          },
+        },
         tabBarStyle: {
           backgroundColor: colors.tabBar,
           borderTopWidth: 0,

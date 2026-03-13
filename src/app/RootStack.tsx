@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { NavigationContainer } from '@react-navigation/native';
+import { NavigationContainer, DefaultTheme } from '@react-navigation/native';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { SplashScreen } from '@/src/features/auth/screens/SplashScreen';
 import { OnboardingScreen } from '@/src/features/auth/screens/OnboardingScreen';
@@ -16,7 +16,21 @@ export function RootStack() {
   const [currentAuthScreen, setCurrentAuthScreen] = useState<'login' | 'register'>('login');
   const isLoggedIn = useUserStore((state) => state.isLoggedIn);
   const setLoggedIn = useUserStore((state) => state.setLoggedIn);
-  const { colors } = useTheme();
+  const { colors, isDark } = useTheme();
+  
+  const navTheme = {
+    ...DefaultTheme,
+    dark: isDark,
+    colors: {
+      ...DefaultTheme.colors,
+      primary: colors.primary,
+      background: colors.background,
+      card: colors.background,
+      text: colors.text,
+      border: 'transparent',
+      notification: colors.primary,
+    },
+  };
 
   useEffect(() => {
     if (isLoggedIn) {
@@ -31,16 +45,19 @@ export function RootStack() {
   };
 
   return (
-    <NavigationContainer>
+    <NavigationContainer theme={navTheme}>
       <Stack.Navigator
         screenOptions={{
           headerShown: false,
           contentStyle: { backgroundColor: colors.background },
-          animation: 'fade',
+          animation: 'slide_from_right',
         }}
       >
         {appState === 'splash' && (
-          <Stack.Screen name="Splash">
+          <Stack.Screen 
+            name="Splash"
+            options={{ animation: 'fade' }}
+          >
             {() => (
               <SplashScreen
                 onDone={() => setAppState('auth')}
