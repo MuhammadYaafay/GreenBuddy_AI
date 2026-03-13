@@ -15,6 +15,8 @@ export function AlertsScreen({ onBack }: AlertsScreenProps) {
   const { colors } = useTheme();
   const alerts = useAlertsStore((state) => state.alerts);
   const markAsRead = useAlertsStore((state) => state.markAsRead);
+  const markAllAsRead = useAlertsStore((state) => state.markAllAsRead);
+  const unreadCount = useAlertsStore((state) => state.getUnreadCount());
   const [filter, setFilter] = useState<'all' | 'tasks' | 'urgent'>('all');
 
   const filteredAlerts = alerts.filter((alert) => {
@@ -31,7 +33,17 @@ export function AlertsScreen({ onBack }: AlertsScreenProps) {
 
   return (
     <ScreenContainer scrollable={false}>
-      <AppHeader title="Alerts" onBack={onBack} />
+      <AppHeader 
+        title="Alerts" 
+        onBack={onBack}
+        rightAction={
+          unreadCount > 0 ? (
+            <TouchableOpacity onPress={markAllAsRead}>
+              <Text style={[styles.markAllText, { color: colors.primary }]}>Mark all read</Text>
+            </TouchableOpacity>
+          ) : undefined
+        }
+      />
 
       <View style={[styles.filterContainer, { backgroundColor: colors.background }]}>
         {filters.map((f) => (
@@ -83,6 +95,9 @@ const styles = StyleSheet.create({
     borderWidth: 1.5,
   },
   filterText: {
+    ...typography.smallBold,
+  },
+  markAllText: {
     ...typography.smallBold,
   },
   listContent: {

@@ -24,7 +24,8 @@
         {
           "cameraPermission": "GreenBuddy needs access to your camera to scan plants"
         }
-      ]
+      ],
+      "expo-router"
     ],
     "experiments": {
       "typedRoutes": true

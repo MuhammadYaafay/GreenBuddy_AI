@@ -8,6 +8,7 @@ import { spacing, borderRadius } from '@/src/shared/theme/spacing';
 
 import { HomeScreen } from '@/src/features/home/screens/HomeScreen';
 import { MyPlantsScreen } from '@/src/features/plants/screens/MyPlantsScreen';
+import { usePlantsStore } from '@/src/stores/plantsStore';
 import { PlantDetailsScreen } from '@/src/features/plants/screens/PlantDetailsScreen';
 import { AddPlantScreen } from '@/src/features/plants/screens/AddPlantScreen';
 import { ViewAnalyticsScreen } from '@/src/features/plants/screens/ViewAnalyticsScreen';
@@ -17,11 +18,15 @@ import { ProcessingScanScreen } from '@/src/features/scan/screens/ProcessingScan
 import { ScanResultsScreen } from '@/src/features/scan/screens/ScanResultsScreen';
 import { ScanErrorScreen } from '@/src/features/scan/screens/ScanErrorScreen';
 import { ExplainableDiagnosisScreen } from '@/src/features/scan/screens/ExplainableDiagnosisScreen';
+import { PlantSelectForScanScreen } from '@/src/features/scan/screens/PlantSelectForScanScreen';
+import type { Plant } from '@/src/features/plants/data/plants.mock';
 import { AlertsScreen } from '@/src/features/alerts/screens/AlertsScreen';
 import { ProfileSettingsScreen } from '@/src/features/profile/screens/ProfileSettingsScreen';
 import { UserProfileScreen } from '@/src/features/profile/screens/UserProfileScreen';
 import { EditProfileScreen } from '@/src/features/profile/screens/EditProfileScreen';
 import { ChatAssistantScreen } from '@/src/features/assistant/screens/ChatAssistantScreen';
+import { PlantSelectForChatScreen } from '@/src/features/assistant/screens/PlantSelectForChatScreen';
+import { PlantSelectForAnalyticsScreen } from '@/src/features/plants/screens/PlantSelectForAnalyticsScreen';
 import { RecommendationsScreen } from '@/src/features/care/screens/RecommendationsScreen';
 import { CareScheduleScreen } from '@/src/features/care/screens/CareScheduleScreen';
 
@@ -29,9 +34,14 @@ const Tab = createBottomTabNavigator();
 
 function HomeStack({ resetKey }: { resetKey: number }) {
   const [currentScreen, setCurrentScreen] = useState<
-    'home' | 'plantDetails' | 'scan' | 'chat' | 'schedule' | 'analytics' | 'history'
+    'home' | 'plantDetails' | 'scan' | 'scanProcessing' | 'plantSelectChat' | 'chat' | 'schedule' | 'analytics' | 'plantSelectAnalytics' | 'history' | 'scanResults' | 'add' | 'treatment'
   >('home');
   const [selectedPlantId, setSelectedPlantId] = useState('');
+  const [selectedChatPlant, setSelectedChatPlant] = useState<Plant | null>(null);
+  const [chatOrigin, setChatOrigin] = useState<'list' | 'details'>('list');
+  const [analyticsOrigin, setAnalyticsOrigin] = useState<'list' | 'details'>('list');
+  const [selectedScanId, setSelectedScanId] = useState('');
+  const plants = usePlantsStore((state) => state.plants);
   const navigation = useNavigation();
 
   // Reset to home when resetKey changes (tab pressed while already on Home tab)
@@ -47,8 +57,16 @@ function HomeStack({ resetKey }: { resetKey: number }) {
         plantId={selectedPlantId}
         onBack={() => setCurrentScreen('home')}
         onScan={() => setCurrentScreen('scan')}
-        onChat={() => setCurrentScreen('chat')}
-        onAnalytics={() => setCurrentScreen('analytics')}
+        onChat={() => {
+          const plant = plants.find((p: Plant) => p.id === selectedPlantId);
+          if (plant) setSelectedChatPlant(plant);
+          setChatOrigin('details');
+          setCurrentScreen('chat');
+        }}
+        onAnalytics={() => {
+          setAnalyticsOrigin('details');
+          setCurrentScreen('analytics');
+        }}
         onViewScanHistory={() => setCurrentScreen('history')}
       />
     );
@@ -58,7 +76,26 @@ function HomeStack({ resetKey }: { resetKey: number }) {
     return (
       <ViewAnalyticsScreen
         plantId={selectedPlantId}
-        onBack={() => setCurrentScreen('plantDetails')}
+        onBack={() => {
+          if (analyticsOrigin === 'details') {
+            setCurrentScreen('plantDetails');
+          } else {
+            setCurrentScreen('plantSelectAnalytics');
+          }
+        }}
+      />
+    );
+  }
+
+  if (currentScreen === 'plantSelectAnalytics') {
+    return (
+      <PlantSelectForAnalyticsScreen
+        onSelectPlant={(plant) => {
+          setSelectedPlantId(plant.id);
+          setAnalyticsOrigin('list');
+          setCurrentScreen('analytics');
+        }}
+        onBack={() => setCurrentScreen('home')}
       />
     );
   }
@@ -68,7 +105,35 @@ function HomeStack({ resetKey }: { resetKey: number }) {
       <PlantScanHistoryScreen
         plantId={selectedPlantId}
         onBack={() => setCurrentScreen('plantDetails')}
-        onSelectScan={() => {}}
+        onSelectScan={(scanId) => {
+          setSelectedScanId(scanId);
+          setCurrentScreen('scanResults');
+        }}
+      />
+    );
+  }
+
+  if (currentScreen === 'scanResults') {
+    return (
+      <ScanResultsScreen
+        scanId={selectedScanId}
+        onBack={() => setCurrentScreen('history')}
+        onViewTreatment={() => setCurrentScreen('treatment')}
+        onAskAI={() => {
+          const plant = plants.find((p: Plant) => p.id === selectedPlantId);
+          if (plant) setSelectedChatPlant(plant);
+          setChatOrigin('details');
+          setCurrentScreen('chat');
+        }}
+      />
+    );
+  }
+
+  if (currentScreen === 'treatment') {
+    return (
+      <RecommendationsScreen
+        onBack={() => setCurrentScreen('scanResults')}
+        onAddToSchedule={() => setCurrentScreen('schedule')}
       />
     );
   }
@@ -76,15 +141,52 @@ function HomeStack({ resetKey }: { resetKey: number }) {
   if (currentScreen === 'scan') {
     return (
       <CameraScanScreen
-        onCapture={() => setCurrentScreen('home')}
-        onUpload={() => setCurrentScreen('home')}
+        onCapture={() => setCurrentScreen('scanProcessing')}
+        onUpload={() => setCurrentScreen('scanProcessing')}
+        onBack={() => setCurrentScreen('plantDetails')}
+        onSelectScan={() => setCurrentScreen('history')}
+      />
+    );
+  }
+
+  if (currentScreen === 'scanProcessing') {
+    return (
+      <ProcessingScanScreen
+        onComplete={() => {
+          setSelectedScanId('1'); // Mock ID for the new scan
+          setCurrentScreen('scanResults');
+        }}
+        onCancel={() => setCurrentScreen('scan')}
+      />
+    );
+  }
+
+  if (currentScreen === 'plantSelectChat') {
+    return (
+      <PlantSelectForChatScreen
+        onSelectPlant={(plant) => {
+          setSelectedChatPlant(plant);
+          setChatOrigin('list');
+          setCurrentScreen('chat');
+        }}
         onBack={() => setCurrentScreen('home')}
       />
     );
   }
 
   if (currentScreen === 'chat') {
-    return <ChatAssistantScreen onBack={() => setCurrentScreen('home')} />;
+    return (
+      <ChatAssistantScreen
+        onBack={() => {
+          if (chatOrigin === 'details') {
+            setCurrentScreen('plantDetails');
+          } else {
+            setCurrentScreen('plantSelectChat');
+          }
+        }}
+        selectedPlant={selectedChatPlant ?? undefined}
+      />
+    );
   }
 
   if (currentScreen === 'schedule') {
@@ -102,8 +204,11 @@ function HomeStack({ resetKey }: { resetKey: number }) {
 
   return (
     <HomeScreen
-      onScanPlant={() => setCurrentScreen('scan')}
-      onAskAI={() => setCurrentScreen('chat')}
+      onViewInsights={() => setCurrentScreen('plantSelectAnalytics')}
+      onAskAI={() => {
+        setChatOrigin('list');
+        setCurrentScreen('plantSelectChat');
+      }}
       onViewAlerts={() => {
         (navigation as any).navigate('AlertsTab');
       }}
@@ -121,8 +226,14 @@ function HomeStack({ resetKey }: { resetKey: number }) {
 }
 
 function PlantsStack({ resetKey }: { resetKey: number }) {
-  const [currentScreen, setCurrentScreen] = useState<'list' | 'details' | 'add' | 'analytics' | 'history'>('list');
+  const [currentScreen, setCurrentScreen] = useState<'list' | 'details' | 'add' | 'analytics' | 'history' | 'scanResults' | 'chat' | 'treatment' | 'scan' | 'scanProcessing'>('list');
   const [selectedPlantId, setSelectedPlantId] = useState('');
+  const [selectedScanId, setSelectedScanId] = useState('');
+  const [selectedChatPlant, setSelectedChatPlant] = useState<Plant | null>(null);
+  const [chatOrigin, setChatOrigin] = useState<'list' | 'details'>('list');
+  const [analyticsOrigin, setAnalyticsOrigin] = useState<'list' | 'details'>('list');
+  const plants = usePlantsStore((state) => state.plants);
+  const navigation = useNavigation();
 
   React.useEffect(() => {
     if (resetKey > 0) {
@@ -135,10 +246,27 @@ function PlantsStack({ resetKey }: { resetKey: number }) {
       <PlantDetailsScreen
         plantId={selectedPlantId}
         onBack={() => setCurrentScreen('list')}
-        onScan={() => {}}
-        onChat={() => {}}
-        onAnalytics={() => setCurrentScreen('analytics')}
+        onScan={() => setCurrentScreen('scan')} 
+        onChat={() => {
+          const plant = plants.find((p: Plant) => p.id === selectedPlantId);
+          if (plant) setSelectedChatPlant(plant);
+          setChatOrigin('details');
+          setCurrentScreen('chat');
+        }}
         onViewScanHistory={() => setCurrentScreen('history')}
+        onAnalytics={() => {
+          setAnalyticsOrigin('details');
+          setCurrentScreen('analytics');
+        }}
+      />
+    );
+  }
+
+  if (currentScreen === 'chat') {
+    return (
+      <ChatAssistantScreen
+        onBack={() => setCurrentScreen('details')}
+        selectedPlant={selectedChatPlant ?? undefined}
       />
     );
   }
@@ -157,7 +285,60 @@ function PlantsStack({ resetKey }: { resetKey: number }) {
       <PlantScanHistoryScreen
         plantId={selectedPlantId}
         onBack={() => setCurrentScreen('details')}
-        onSelectScan={() => {}}
+        onSelectScan={(scanId) => {
+          setSelectedScanId(scanId);
+          setCurrentScreen('scanResults');
+        }}
+      />
+    );
+  }
+
+  if (currentScreen === 'scanResults') {
+    return (
+      <ScanResultsScreen
+        scanId={selectedScanId}
+        onBack={() => setCurrentScreen('history')}
+        onViewTreatment={() => setCurrentScreen('treatment')}
+        onAskAI={() => {
+          const plant = plants.find((p: Plant) => p.id === selectedPlantId);
+          if (plant) setSelectedChatPlant(plant);
+          setChatOrigin('details');
+          setCurrentScreen('chat');
+        }}
+      />
+    );
+  }
+
+  if (currentScreen === 'treatment') {
+    return (
+      <RecommendationsScreen
+        onBack={() => setCurrentScreen('scanResults')}
+        onAddToSchedule={() => {
+          (navigation as any).navigate('ScheduleTab');
+        }}
+      />
+    );
+  }
+
+  if (currentScreen === 'scan') {
+    return (
+      <CameraScanScreen
+        onCapture={() => setCurrentScreen('scanProcessing')}
+        onUpload={() => setCurrentScreen('scanProcessing')}
+        onBack={() => setCurrentScreen('details')}
+        onSelectScan={() => setCurrentScreen('history')}
+      />
+    );
+  }
+
+  if (currentScreen === 'scanProcessing') {
+    return (
+      <ProcessingScanScreen
+        onComplete={() => {
+          setSelectedScanId('1');
+          setCurrentScreen('scanResults');
+        }}
+        onCancel={() => setCurrentScreen('scan')}
       />
     );
   }
@@ -184,16 +365,34 @@ function PlantsStack({ resetKey }: { resetKey: number }) {
 }
 
 function ScanStack({ resetKey }: { resetKey: number }) {
-  const [currentScreen, setCurrentScreen] = useState<'camera' | 'processing' | 'results' | 'error' | 'explain'>(
-    'camera'
-  );
+  const [currentScreen, setCurrentScreen] = useState<
+    'selectPlant' | 'camera' | 'processing' | 'results' | 'error' | 'explain' | 'recommendations' | 'chat'
+  >('selectPlant');
+  const [selectedPlant, setSelectedPlant] = useState<Plant | null>(null);
   const [selectedScanId, setSelectedScanId] = useState('');
+  const navigation = useNavigation();
 
   React.useEffect(() => {
     if (resetKey > 0) {
-      setCurrentScreen('camera');
+      setCurrentScreen('selectPlant');
+      setSelectedPlant(null);
     }
   }, [resetKey]);
+
+  if (currentScreen === 'camera') {
+    return (
+      <CameraScanScreen
+        selectedPlant={selectedPlant ?? undefined}
+        onCapture={() => setCurrentScreen('processing')}
+        onUpload={() => setCurrentScreen('processing')}
+        onBack={() => setCurrentScreen('selectPlant')}
+        onSelectScan={(scanId) => {
+          setSelectedScanId(scanId);
+          setCurrentScreen('results');
+        }}
+      />
+    );
+  }
 
   if (currentScreen === 'processing') {
     return (
@@ -212,8 +411,17 @@ function ScanStack({ resetKey }: { resetKey: number }) {
       <ScanResultsScreen
         scanId={selectedScanId}
         onBack={() => setCurrentScreen('camera')}
-        onViewTreatment={() => setCurrentScreen('explain')}
-        onAskAI={() => {}}
+        onViewTreatment={() => setCurrentScreen('recommendations')}
+        onAskAI={() => setCurrentScreen('chat')}
+      />
+    );
+  }
+
+  if (currentScreen === 'recommendations') {
+    return (
+      <RecommendationsScreen
+        onBack={() => setCurrentScreen('results')}
+        onAddToSchedule={() => (navigation as any).navigate('ScheduleTab')}
       />
     );
   }
@@ -224,20 +432,31 @@ function ScanStack({ resetKey }: { resetKey: number }) {
     );
   }
 
-  if (currentScreen === 'error') {
+  if (currentScreen === 'chat') {
     return (
-      <ScanErrorScreen
-        onRetry={() => setCurrentScreen('camera')}
-        onBack={() => setCurrentScreen('camera')}
+      <ChatAssistantScreen
+        onBack={() => setCurrentScreen('results')}
+        selectedPlant={selectedPlant ?? undefined}
       />
     );
   }
 
+  if (currentScreen === 'error') {
+    return (
+      <ScanErrorScreen
+        onRetry={() => setCurrentScreen('camera')}
+        onBack={() => setCurrentScreen('selectPlant')}
+      />
+    );
+  }
+
+  // Default: plant selection screen
   return (
-    <CameraScanScreen
-      onCapture={() => setCurrentScreen('processing')}
-      onUpload={() => setCurrentScreen('processing')}
-      onBack={() => setCurrentScreen('camera')}
+    <PlantSelectForScanScreen
+      onSelectPlant={(plant) => {
+        setSelectedPlant(plant);
+        setCurrentScreen('camera');
+      }}
     />
   );
 }

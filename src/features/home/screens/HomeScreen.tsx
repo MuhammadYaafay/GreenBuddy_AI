@@ -1,6 +1,6 @@
 import React from 'react';
 import { View, StyleSheet, Text, TouchableOpacity, FlatList } from 'react-native';
-import { ScanLine, Brain, Calendar, Plus, ChevronRight, AlertTriangle, Leaf } from 'lucide-react-native';
+import { TrendingUp, Brain, Calendar, Plus, ChevronRight, AlertTriangle, Leaf } from 'lucide-react-native';
 import { usePlantsStore } from '@/src/stores/plantsStore';
 import { useAlertsStore } from '@/src/stores/alertsStore';
 import { useUserStore } from '@/src/stores/userStore';
@@ -11,7 +11,7 @@ import { spacing, borderRadius } from '@/src/shared/theme/spacing';
 import { typography } from '@/src/shared/theme/typography';
 
 interface HomeScreenProps {
-  onScanPlant: () => void;
+  onViewInsights: () => void;
   onAskAI: () => void;
   onViewAlerts: () => void;
   onSelectPlant: (plantId: string) => void;
@@ -21,7 +21,7 @@ interface HomeScreenProps {
 }
 
 export function HomeScreen({
-  onScanPlant,
+  onViewInsights,
   onAskAI,
   onViewAlerts,
   onSelectPlant,
@@ -45,7 +45,7 @@ export function HomeScreen({
   });
 
   const quickActions = [
-    { key: 'scan', label: 'Scan', Icon: ScanLine, onPress: onScanPlant },
+    { key: 'insights', label: 'Insights', Icon: TrendingUp, onPress: onViewInsights },
     { key: 'ai', label: 'Ask AI', Icon: Brain, onPress: onAskAI },
     { key: 'schedule', label: 'Schedule', Icon: Calendar, onPress: onViewSchedule },
     { key: 'add', label: 'Add Plant', Icon: Plus, onPress: onAddPlant },

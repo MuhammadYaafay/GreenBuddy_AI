@@ -35,7 +35,12 @@ export function AlertCard({ alert, onPress }: AlertCardProps) {
     <TouchableOpacity
       style={[
         styles.card,
-        { backgroundColor: colors.surface, borderColor: colors.borderLight, borderLeftColor: accentColor },
+        { 
+          backgroundColor: alert.isRead ? colors.surfaceSecondary : colors.surface, 
+          borderColor: colors.borderLight, 
+          borderLeftColor: accentColor,
+          opacity: alert.isRead ? 0.8 : 1,
+        },
         shadows.sm,
       ]}
       onPress={onPress}
@@ -46,8 +51,15 @@ export function AlertCard({ alert, onPress }: AlertCardProps) {
           <Icon size={18} color={accentColor} />
         </View>
         <View style={styles.content}>
-          <Text style={[styles.title, { color: colors.text }]}>{alert.title}</Text>
-          <Text style={[styles.plant, { color: colors.textSecondary }]}>{alert.plantName}</Text>
+          <View style={styles.titleRow}>
+            <Text style={[styles.title, { color: alert.isRead ? colors.textSecondary : colors.text }]}>
+              {alert.title}
+            </Text>
+            {!alert.isRead && (
+              <View style={[styles.unreadDot, { backgroundColor: colors.primary }]} />
+            )}
+          </View>
+          <Text style={[styles.plant, { color: colors.textTertiary }]}>{alert.plantName}</Text>
         </View>
         <View style={[styles.priorityDot, { backgroundColor: accentColor }]} />
       </View>
@@ -81,13 +93,23 @@ const styles = StyleSheet.create({
   content: {
     flex: 1,
   },
+  titleRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.xs,
+  },
   title: {
     ...typography.bodyMedium,
     fontWeight: '600',
-    marginBottom: 2,
+  },
+  unreadDot: {
+    width: 6,
+    height: 6,
+    borderRadius: 3,
   },
   plant: {
     ...typography.caption,
+    marginTop: 1,
   },
   priorityDot: {
     width: 8,

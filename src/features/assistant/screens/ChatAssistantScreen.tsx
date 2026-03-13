@@ -1,5 +1,5 @@
 import React, { useState, useRef, useEffect } from 'react';
-import { View, StyleSheet, FlatList, TextInput, TouchableOpacity, Text } from 'react-native';
+import { View, StyleSheet, FlatList, TextInput, TouchableOpacity, Text, KeyboardAvoidingView, Platform } from 'react-native';
 import { Send } from 'lucide-react-native';
 import { useChatStore } from '@/src/stores/chatStore';
 import { ScreenContainer, AppHeader } from '@/src/shared/components';
@@ -8,11 +8,14 @@ import { spacing, borderRadius } from '@/src/shared/theme/spacing';
 import { typography } from '@/src/shared/theme/typography';
 import { simulateChatResponse } from '@/src/shared/utils';
 
+import type { Plant } from '@/src/features/plants/data/plants.mock';
+
 interface ChatAssistantScreenProps {
   onBack: () => void;
+  selectedPlant?: Plant;
 }
 
-export function ChatAssistantScreen({ onBack }: ChatAssistantScreenProps) {
+export function ChatAssistantScreen({ onBack, selectedPlant }: ChatAssistantScreenProps) {
   const { colors, shadows } = useTheme();
   const messages = useChatStore((state) => state.messages);
   const addMessage = useChatStore((state) => state.addMessage);
@@ -48,7 +51,12 @@ export function ChatAssistantScreen({ onBack }: ChatAssistantScreenProps) {
 
   return (
     <ScreenContainer scrollable={false}>
-      <AppHeader title="Plant Assistant" onBack={onBack} />
+      <AppHeader title={selectedPlant ? `Chat: ${selectedPlant.name}` : 'Plant Assistant'} onBack={onBack} />
+      <KeyboardAvoidingView
+        style={{ flex: 1 }}
+        behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+        keyboardVerticalOffset={Platform.OS === 'ios' ? 0 : 0}
+      >
 
       <FlatList
         ref={listRef}
@@ -115,7 +123,8 @@ export function ChatAssistantScreen({ onBack }: ChatAssistantScreenProps) {
         >
           <Send size={18} color={colors.textInverse} />
         </TouchableOpacity>
-      </View>
+        </View>
+      </KeyboardAvoidingView>
     </ScreenContainer>
   );
 }
