@@ -9,8 +9,9 @@ interface SplashScreenProps {
   onDone: () => void;
 }
 
+import { lightTheme } from '@/src/shared/theme/colors';
+
 export function SplashScreen({ onDone }: SplashScreenProps) {
-  const { colors } = useTheme();
   const fadeAnim = useRef(new Animated.Value(0)).current;
   const scaleAnim = useRef(new Animated.Value(0.8)).current;
   const taglineFade = useRef(new Animated.Value(0)).current;
@@ -42,7 +43,7 @@ export function SplashScreen({ onDone }: SplashScreenProps) {
   }, [onDone]);
 
   return (
-    <View style={[styles.container, { backgroundColor: colors.primary }]}>
+    <View style={[styles.container, { backgroundColor: lightTheme.primary }]}>
       <View style={styles.content}>
         <Animated.View
           style={[
@@ -54,10 +55,10 @@ export function SplashScreen({ onDone }: SplashScreenProps) {
             },
           ]}
         >
-          <Leaf size={48} color={colors.textInverse} strokeWidth={2} />
+          <Leaf size={48} color={lightTheme.textInverse} strokeWidth={2} />
         </Animated.View>
         <Animated.Text
-          style={[styles.title, { color: colors.textInverse, opacity: fadeAnim }]}
+          style={[styles.title, { color: lightTheme.textInverse, opacity: fadeAnim }]}
         >
           GreenBuddy
         </Animated.Text>
