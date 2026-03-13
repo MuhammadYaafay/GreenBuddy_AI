@@ -90,3 +90,33 @@ Pull requests are welcome! For major changes, please open an issue first to disc
 
 ## License
 [MIT](LICENSE)
+
+## Backend Setup
+This project includes a fully functional FastAPI backend utilizing MongoDB as its data store.
+
+### Prerequisites
+- Python 3.9+
+- MongoDB instance running locally (e.g. `mongodb://localhost:27017`) or via a cloud provider.
+
+### Running the Backend
+1. **Navigate to the backend directory:**
+   ```sh
+   cd backend
+   ```
+2. **Install dependencies:**
+   ```sh
+   pip install -r requirements.txt
+   ```
+3. **Configure Environment Variables:**
+   Copy `.env.example` to `.env` and fill in any required variables.
+   ```sh
+   cp .env.example .env
+   ```
+4. **Start the FastAPI Server:**
+   ```sh
+   uvicorn app.main:app --reload
+   ```
+   The backend will be running at `http://localhost:8000`. You can test out the API endpoints interactively at `http://localhost:8000/docs` (Swagger UI).
+
+### Connecting Expo App to Backend
+Ensure that your mobile application uses `http://localhost:8000` (or `http://YOUR_LOCAL_IP:8000` if testing on a physical device) as its base API URL for all its network requests. Since Expo apps can run on an external device or simulator, if `localhost` fails, use the local IPv4 address of the host machine running the FastAPI server.
