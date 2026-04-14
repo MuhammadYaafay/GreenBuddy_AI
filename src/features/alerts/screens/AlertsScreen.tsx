@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { View, StyleSheet, FlatList, TouchableOpacity, Text } from 'react-native';
 import { useAlertsStore } from '@/src/stores/alertsStore';
 import { ScreenContainer, AppHeader } from '@/src/shared/components';
@@ -16,8 +16,13 @@ export function AlertsScreen({ onBack }: AlertsScreenProps) {
   const alerts = useAlertsStore((state) => state.alerts);
   const markAsRead = useAlertsStore((state) => state.markAsRead);
   const markAllAsRead = useAlertsStore((state) => state.markAllAsRead);
+  const loadAlerts = useAlertsStore((state) => state.loadAlerts);
   const unreadCount = useAlertsStore((state) => state.getUnreadCount());
   const [filter, setFilter] = useState<'all' | 'tasks' | 'urgent'>('all');
+
+  useEffect(() => {
+    loadAlerts();
+  }, [loadAlerts]);
 
   const filteredAlerts = alerts.filter((alert) => {
     if (filter === 'tasks') return alert.type === 'water' || alert.type === 'fertilize';
@@ -38,7 +43,7 @@ export function AlertsScreen({ onBack }: AlertsScreenProps) {
         onBack={onBack}
         rightAction={
           unreadCount > 0 ? (
-            <TouchableOpacity onPress={markAllAsRead}>
+            <TouchableOpacity onPress={() => void markAllAsRead()}>
               <Text style={[styles.markAllText, { color: colors.primary }]}>Mark all read</Text>
             </TouchableOpacity>
           ) : undefined
@@ -73,7 +78,7 @@ export function AlertsScreen({ onBack }: AlertsScreenProps) {
         data={filteredAlerts}
         keyExtractor={(item) => item.id}
         renderItem={({ item }) => (
-          <AlertCard alert={item} onPress={() => markAsRead(item.id)} />
+          <AlertCard alert={item} onPress={() => void markAsRead(item.id)} />
         )}
         contentContainerStyle={styles.listContent}
       />

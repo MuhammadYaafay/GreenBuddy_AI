@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { View, StyleSheet, Text, FlatList, TouchableOpacity } from 'react-native';
 import { Check } from 'lucide-react-native';
 import { useCareScheduleStore } from '@/src/stores/careScheduleStore';
@@ -15,8 +15,13 @@ interface CareScheduleScreenProps {
 export function CareScheduleScreen({ onBack }: CareScheduleScreenProps) {
   const { colors, shadows } = useTheme();
   const tasks = useCareScheduleStore((state) => state.tasks);
+  const loadTasks = useCareScheduleStore((state) => state.loadTasks);
   const toggleTaskCompletion = useCareScheduleStore((state) => state.toggleTaskCompletion);
   const [selectedFilter, setSelectedFilter] = useState<'all' | 'today' | 'pending'>('all');
+
+  useEffect(() => {
+    loadTasks();
+  }, [loadTasks]);
 
   const today = new Date().toISOString().split('T')[0];
 
@@ -95,7 +100,7 @@ export function CareScheduleScreen({ onBack }: CareScheduleScreenProps) {
                   shadows.sm,
                   task.isCompleted && { opacity: 0.5 },
                 ]}
-                onPress={() => toggleTaskCompletion(task.id)}
+                onPress={() => void toggleTaskCompletion(task.id)}
                 activeOpacity={0.7}
               >
                 <TouchableOpacity
@@ -104,7 +109,7 @@ export function CareScheduleScreen({ onBack }: CareScheduleScreenProps) {
                     { borderColor: colors.border },
                     task.isCompleted && { backgroundColor: colors.success, borderColor: colors.success },
                   ]}
-                  onPress={() => toggleTaskCompletion(task.id)}
+                  onPress={() => void toggleTaskCompletion(task.id)}
                 >
                   {task.isCompleted && <Check size={14} color={colors.textInverse} />}
                 </TouchableOpacity>

@@ -10,6 +10,7 @@ import { spacing, borderRadius } from '@/src/shared/theme/spacing';
 import { HomeScreen } from '@/src/features/home/screens/HomeScreen';
 import { MyPlantsScreen } from '@/src/features/plants/screens/MyPlantsScreen';
 import { usePlantsStore } from '@/src/stores/plantsStore';
+import { useScansStore } from '@/src/stores/scansStore';
 import { PlantDetailsScreen } from '@/src/features/plants/screens/PlantDetailsScreen';
 import { AddPlantScreen } from '@/src/features/plants/screens/AddPlantScreen';
 import { ViewAnalyticsScreen } from '@/src/features/plants/screens/ViewAnalyticsScreen';
@@ -86,7 +87,10 @@ function HomeStack({ resetKey }: { resetKey: number }) {
           <PlantDetailsScreen
             plantId={props.route.params.plantId}
             onBack={() => props.navigation.goBack()}
-            onScan={() => props.navigation.navigate('Scan')}
+            onScan={() => {
+              const plant = plants.find((p: Plant) => p.id === props.route.params.plantId);
+              props.navigation.navigate('Scan', { selectedPlant: plant });
+            }}
             onChat={() => {
               const plant = plants.find((p: Plant) => p.id === props.route.params.plantId);
               props.navigation.navigate('Chat', { selectedChatPlant: plant, origin: 'details' });
@@ -149,10 +153,23 @@ function HomeStack({ resetKey }: { resetKey: number }) {
       </HomeStackNav.Screen>
 
       <HomeStackNav.Screen name="Scan">
-        {(props) => (
+        {(props: any) => (
           <CameraScanScreen
-            onCapture={() => props.navigation.navigate('ScanProcessing')}
-            onUpload={() => props.navigation.navigate('ScanProcessing')}
+            selectedPlant={props.route.params?.selectedPlant}
+            onCapture={(imageData) => {
+              useScansStore.getState().setPendingScanImage(imageData);
+              props.navigation.navigate('ScanProcessing', {
+                imageData,
+                selectedPlant: props.route.params?.selectedPlant,
+              });
+            }}
+            onUpload={(imageData) => {
+              useScansStore.getState().setPendingScanImage(imageData);
+              props.navigation.navigate('ScanProcessing', {
+                imageData,
+                selectedPlant: props.route.params?.selectedPlant,
+              });
+            }}
             onBack={() => props.navigation.goBack()}
             onSelectScan={() => props.navigation.navigate('History')}
           />
@@ -160,10 +177,28 @@ function HomeStack({ resetKey }: { resetKey: number }) {
       </HomeStackNav.Screen>
 
       <HomeStackNav.Screen name="ScanProcessing">
-        {(props) => (
+        {(props: any) => (
           <ProcessingScanScreen
-            onComplete={() => props.navigation.navigate('ScanResults', { scanId: '1' })}
+            selectedPlant={props.route.params?.selectedPlant}
+            imageData={props.route.params?.imageData}
+            onComplete={(scanId) => props.navigation.navigate('ScanResults', { scanId })}
+            onError={(message) =>
+              props.navigation.navigate('Error', {
+                message,
+                selectedPlant: props.route.params?.selectedPlant,
+              })
+            }
             onCancel={() => props.navigation.goBack()}
+          />
+        )}
+      </HomeStackNav.Screen>
+
+      <HomeStackNav.Screen name="Error">
+        {(props: any) => (
+          <ScanErrorScreen
+            message={props.route.params?.message}
+            onRetry={() => props.navigation.navigate('Scan', { selectedPlant: props.route.params?.selectedPlant })}
+            onBack={() => props.navigation.goBack()}
           />
         )}
       </HomeStackNav.Screen>
@@ -245,7 +280,10 @@ function PlantsStack({ resetKey }: { resetKey: number }) {
           <PlantDetailsScreen
             plantId={props.route.params.plantId}
             onBack={() => props.navigation.goBack()}
-            onScan={() => props.navigation.navigate('Scan')}
+            onScan={() => {
+              const plant = plants.find((p: Plant) => p.id === props.route.params.plantId);
+              props.navigation.navigate('Scan', { selectedPlant: plant });
+            }}
             onChat={() => {
               const plant = plants.find((p: Plant) => p.id === props.route.params.plantId);
               props.navigation.navigate('Chat', { selectedChatPlant: plant });
@@ -308,10 +346,23 @@ function PlantsStack({ resetKey }: { resetKey: number }) {
       </PlantsStackNav.Screen>
 
       <PlantsStackNav.Screen name="Scan">
-        {(props) => (
+        {(props: any) => (
           <CameraScanScreen
-            onCapture={() => props.navigation.navigate('ScanProcessing')}
-            onUpload={() => props.navigation.navigate('ScanProcessing')}
+            selectedPlant={props.route.params?.selectedPlant}
+            onCapture={(imageData) => {
+              useScansStore.getState().setPendingScanImage(imageData);
+              props.navigation.navigate('ScanProcessing', {
+                imageData,
+                selectedPlant: props.route.params?.selectedPlant,
+              });
+            }}
+            onUpload={(imageData) => {
+              useScansStore.getState().setPendingScanImage(imageData);
+              props.navigation.navigate('ScanProcessing', {
+                imageData,
+                selectedPlant: props.route.params?.selectedPlant,
+              });
+            }}
             onBack={() => props.navigation.goBack()}
             onSelectScan={() => props.navigation.navigate('History')}
           />
@@ -319,10 +370,28 @@ function PlantsStack({ resetKey }: { resetKey: number }) {
       </PlantsStackNav.Screen>
 
       <PlantsStackNav.Screen name="ScanProcessing">
-        {(props) => (
+        {(props: any) => (
           <ProcessingScanScreen
-            onComplete={() => props.navigation.navigate('ScanResults', { scanId: '1' })}
+            selectedPlant={props.route.params?.selectedPlant}
+            imageData={props.route.params?.imageData}
+            onComplete={(scanId) => props.navigation.navigate('ScanResults', { scanId })}
+            onError={(message) =>
+              props.navigation.navigate('Error', {
+                message,
+                selectedPlant: props.route.params?.selectedPlant,
+              })
+            }
             onCancel={() => props.navigation.goBack()}
+          />
+        )}
+      </PlantsStackNav.Screen>
+
+      <PlantsStackNav.Screen name="Error">
+        {(props: any) => (
+          <ScanErrorScreen
+            message={props.route.params?.message}
+            onRetry={() => props.navigation.navigate('Scan', { selectedPlant: props.route.params?.selectedPlant })}
+            onBack={() => props.navigation.goBack()}
           />
         )}
       </PlantsStackNav.Screen>
@@ -378,8 +447,14 @@ function ScanStack({ resetKey }: { resetKey: number }) {
         {(props: any) => (
           <CameraScanScreen
             selectedPlant={props.route.params?.selectedPlant}
-            onCapture={() => props.navigation.navigate('Processing')}
-            onUpload={() => props.navigation.navigate('Processing')}
+            onCapture={(imageData) => {
+              useScansStore.getState().setPendingScanImage(imageData);
+              props.navigation.navigate('Processing', { imageData, selectedPlant: props.route.params?.selectedPlant });
+            }}
+            onUpload={(imageData) => {
+              useScansStore.getState().setPendingScanImage(imageData);
+              props.navigation.navigate('Processing', { imageData, selectedPlant: props.route.params?.selectedPlant });
+            }}
             onBack={() => props.navigation.goBack()}
             onSelectScan={(scanId) => props.navigation.navigate('Results', { scanId })}
           />
@@ -387,9 +462,17 @@ function ScanStack({ resetKey }: { resetKey: number }) {
       </ScanStackNav.Screen>
 
       <ScanStackNav.Screen name="Processing">
-        {(props) => (
+        {(props: any) => (
           <ProcessingScanScreen
-            onComplete={() => props.navigation.navigate('Results', { scanId: '1' })}
+            selectedPlant={props.route.params?.selectedPlant}
+            imageData={props.route.params?.imageData}
+            onComplete={(scanId) => props.navigation.navigate('Results', { scanId, selectedPlant: props.route.params?.selectedPlant })}
+            onError={(message) =>
+              props.navigation.navigate('Error', {
+                message,
+                selectedPlant: props.route.params?.selectedPlant,
+              })
+            }
             onCancel={() => props.navigation.goBack()}
           />
         )}
@@ -429,9 +512,10 @@ function ScanStack({ resetKey }: { resetKey: number }) {
       </ScanStackNav.Screen>
 
       <ScanStackNav.Screen name="Error">
-        {(props) => (
+        {(props: any) => (
           <ScanErrorScreen
-            onRetry={() => props.navigation.navigate('Camera')}
+            message={props.route.params?.message}
+            onRetry={() => props.navigation.navigate('Camera', { selectedPlant: props.route.params?.selectedPlant })}
             onBack={() => props.navigation.goBack()}
           />
         )}

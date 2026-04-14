@@ -19,8 +19,8 @@ export function LoginScreen({ onLoginSuccess, onNavigateToRegister }: LoginScree
   const [password, setPassword] = useState('');
   const [errors, setErrors] = useState<{ email?: string; password?: string }>({});
   const [isLoading, setIsLoading] = useState(false);
-  const setLoggedIn = useUserStore((state) => state.setLoggedIn);
-  const setUser = useUserStore((state) => state.setUser);
+  const login = useUserStore((state) => state.login);
+  const authError = useUserStore((state) => state.authError);
 
   const handleLogin = async () => {
     const newErrors: typeof errors = {};
@@ -34,12 +34,14 @@ export function LoginScreen({ onLoginSuccess, onNavigateToRegister }: LoginScree
     }
 
     setIsLoading(true);
-    setTimeout(() => {
-      setLoggedIn(true);
-      setUser({ name: 'Green Gardener', email });
-      setIsLoading(false);
+    try {
+      await login(email, password);
       onLoginSuccess();
-    }, 800);
+    } catch {
+      // Store already captures API error message.
+    } finally {
+      setIsLoading(false);
+    }
   };
 
   return (
@@ -92,6 +94,10 @@ export function LoginScreen({ onLoginSuccess, onNavigateToRegister }: LoginScree
           loading={isLoading}
           size="lg"
         />
+
+        {!!authError && (
+          <Text style={[styles.apiErrorText, { color: colors.error }]}>{authError}</Text>
+        )}
       </View>
 
       <View style={styles.socialContainer}>
@@ -163,6 +169,10 @@ const styles = StyleSheet.create({
   forgotPasswordText: {
     ...typography.bodyMedium,
     fontWeight: '600',
+  },
+  apiErrorText: {
+    ...typography.small,
+    marginTop: spacing.sm,
   },
   socialContainer: {
     marginBottom: spacing.xl,

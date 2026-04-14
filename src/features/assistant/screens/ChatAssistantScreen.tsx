@@ -19,6 +19,9 @@ export function ChatAssistantScreen({ onBack, selectedPlant }: ChatAssistantScre
   const { colors, shadows } = useTheme();
   const messages = useChatStore((state) => state.messages);
   const addMessage = useChatStore((state) => state.addMessage);
+  const loadMessages = useChatStore((state) => state.loadMessages);
+  const sendMessage = useChatStore((state) => state.sendMessage);
+  const error = useChatStore((state) => state.error);
   const [input, setInput] = useState('');
   const [isLoading, setIsLoading] = useState(false);
   const listRef = useRef<FlatList>(null);
@@ -27,26 +30,38 @@ export function ChatAssistantScreen({ onBack, selectedPlant }: ChatAssistantScre
     listRef.current?.scrollToEnd({ animated: true });
   }, [messages]);
 
+  useEffect(() => {
+    if (selectedPlant?.id) {
+      loadMessages(selectedPlant.id);
+    }
+  }, [loadMessages, selectedPlant?.id]);
+
   const handleSend = async () => {
     if (!input.trim()) return;
 
     const userMessage = input.trim();
     setInput('');
-    addMessage({
-      sender: 'user',
-      message: userMessage,
-      timestamp: new Date().toISOString(),
-    });
 
     setIsLoading(true);
-    const response = await simulateChatResponse(userMessage);
-    setIsLoading(false);
-
-    addMessage({
-      sender: 'assistant',
-      message: response,
-      timestamp: new Date().toISOString(),
-    });
+    try {
+      if (selectedPlant?.id) {
+        await sendMessage(selectedPlant.id, userMessage);
+      } else {
+        addMessage({
+          sender: 'user',
+          message: userMessage,
+          timestamp: new Date().toISOString(),
+        });
+        const response = await simulateChatResponse(userMessage);
+        addMessage({
+          sender: 'assistant',
+          message: response,
+          timestamp: new Date().toISOString(),
+        });
+      }
+    } finally {
+      setIsLoading(false);
+    }
   };
 
   return (
@@ -96,6 +111,14 @@ export function ChatAssistantScreen({ onBack, selectedPlant }: ChatAssistantScre
         <View style={[styles.typingContainer, { backgroundColor: colors.surfaceSecondary }]}>
           <Text style={[styles.typingText, { color: colors.textSecondary }]}>
             Assistant is typing...
+          </Text>
+        </View>
+      )}
+
+      {!!error && (
+        <View style={[styles.typingContainer, { backgroundColor: colors.errorLight }]}> 
+          <Text style={[styles.typingText, { color: colors.error }]}> 
+            {error}
           </Text>
         </View>
       )}

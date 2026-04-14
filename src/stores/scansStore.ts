@@ -1,16 +1,44 @@
 import { create } from 'zustand';
 import type { ScanResult } from '@/src/features/scan/data/scans.mock';
 import { scansData } from '@/src/features/scan/data/scans.mock';
+import { greenBuddyApi } from '@/src/shared/api/greenBuddyApi';
+import { usePlantsStore } from './plantsStore';
 
 interface ScansStore {
   scans: ScanResult[];
+  isLoading: boolean;
+  error: string | null;
+  pendingScanImage: string | null;
+  loadScans: () => Promise<void>;
   addScan: (scan: Omit<ScanResult, 'id'>) => void;
+  runScan: (plantId: string, plantName: string, imageBase64OrUrl: string, plantImage?: string) => Promise<ScanResult>;
+  loadScansForPlant: (plantId: string, plantName: string) => Promise<void>;
   getScansByPlantId: (plantId: string) => ScanResult[];
   getLatestScan: () => ScanResult | undefined;
+  setPendingScanImage: (imageData: string | null) => void;
+  getPendingScanImage: () => string | null;
 }
 
 export const useScansStore = create<ScansStore>((set, get) => ({
   scans: scansData,
+  isLoading: false,
+  error: null,
+  pendingScanImage: null,
+
+  loadScans: async () => {
+    set({ isLoading: true, error: null });
+    try {
+      const plants = usePlantsStore.getState().plants;
+      const lookup = new Map(plants.map((plant) => [plant.id, plant]));
+      const scans = await greenBuddyApi.getAllScans(lookup);
+      set({ scans, isLoading: false });
+    } catch (error) {
+      set({
+        isLoading: false,
+        error: error instanceof Error ? error.message : 'Failed to load scans',
+      });
+    }
+  },
 
   addScan: (scan) => {
     set((state) => ({
@@ -24,6 +52,45 @@ export const useScansStore = create<ScansStore>((set, get) => ({
     }));
   },
 
+  runScan: async (plantId, plantName, imageBase64OrUrl, plantImage) => {
+    set({ isLoading: true, error: null });
+    try {
+      const newScan = await greenBuddyApi.runAiScan(plantId, imageBase64OrUrl, plantName, plantImage);
+      set((state) => ({ scans: [newScan, ...state.scans], isLoading: false }));
+      return newScan;
+    } catch (error) {
+      set({
+        isLoading: false,
+        error: error instanceof Error ? error.message : 'Failed to run plant scan',
+      });
+      throw error;
+    }
+  },
+
+  loadScansForPlant: async (plantId, plantName) => {
+    set({ isLoading: true, error: null });
+    try {
+      const plants = usePlantsStore.getState().plants;
+      const lookup = new Map(plants.map((plant) => [plant.id, plant]));
+      const plantScans = await greenBuddyApi.getPlantScans(plantId, plantName, lookup);
+
+      set((state) => {
+        const withoutPlantScans = state.scans.filter((scan) => scan.plantId !== plantId);
+        return {
+          scans: [...plantScans, ...withoutPlantScans].sort(
+            (a, b) => new Date(b.timestamp).getTime() - new Date(a.timestamp).getTime()
+          ),
+          isLoading: false,
+        };
+      });
+    } catch (error) {
+      set({
+        isLoading: false,
+        error: error instanceof Error ? error.message : 'Failed to load plant scans',
+      });
+    }
+  },
+
   getScansByPlantId: (plantId) => {
     return get().scans.filter((scan) => scan.plantId === plantId);
   },
@@ -31,5 +98,20 @@ export const useScansStore = create<ScansStore>((set, get) => ({
   getLatestScan: () => {
     const scans = get().scans;
     return scans.length > 0 ? scans[0] : undefined;
+  },
+
+  setPendingScanImage: (imageData: string | null) => {
+    if (__DEV__) {
+      console.log('[scansStore] Setting pendingScanImage:', imageData ? `${imageData.substring(0, 50)}... (${imageData.length} chars)` : 'null');
+    }
+    set({ pendingScanImage: imageData });
+  },
+
+  getPendingScanImage: () => {
+    const img = get().pendingScanImage;
+    if (__DEV__) {
+      console.log('[scansStore] Getting pendingScanImage:', img ? `${img.substring(0, 50)}... (${img.length} chars)` : 'null');
+    }
+    return img;
   },
 }));

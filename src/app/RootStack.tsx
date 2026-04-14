@@ -7,6 +7,10 @@ import { LoginScreen } from '@/src/features/auth/screens/LoginScreen';
 import { RegisterScreen } from '@/src/features/auth/screens/RegisterScreen';
 import { BottomTabs } from './BottomTabs';
 import { useUserStore } from '@/src/stores/userStore';
+import { usePlantsStore } from '@/src/stores/plantsStore';
+import { useAlertsStore } from '@/src/stores/alertsStore';
+import { useCareScheduleStore } from '@/src/stores/careScheduleStore';
+import { useScansStore } from '@/src/stores/scansStore';
 import { useTheme } from '@/src/shared/theme/ThemeContext';
 
 const Stack = createNativeStackNavigator();
@@ -15,7 +19,11 @@ export function RootStack() {
   const [appState, setAppState] = useState<'splash' | 'onboarding' | 'auth' | 'app'>('splash');
   const [currentAuthScreen, setCurrentAuthScreen] = useState<'login' | 'register'>('login');
   const isLoggedIn = useUserStore((state) => state.isLoggedIn);
-  const setLoggedIn = useUserStore((state) => state.setLoggedIn);
+  const logout = useUserStore((state) => state.logout);
+  const loadPlants = usePlantsStore((state) => state.loadPlants);
+  const loadAlerts = useAlertsStore((state) => state.loadAlerts);
+  const loadTasks = useCareScheduleStore((state) => state.loadTasks);
+  const loadScans = useScansStore((state) => state.loadScans);
   const { colors, isDark } = useTheme();
   
   const navTheme = {
@@ -35,11 +43,16 @@ export function RootStack() {
   useEffect(() => {
     if (isLoggedIn) {
       setAppState('app');
+      loadPlants().then(() => {
+        loadScans();
+      });
+      loadAlerts();
+      loadTasks();
     }
-  }, [isLoggedIn]);
+  }, [isLoggedIn, loadAlerts, loadPlants, loadScans, loadTasks]);
 
   const handleLogout = () => {
-    setLoggedIn(false);
+    logout();
     setAppState('auth');
     setCurrentAuthScreen('login');
   };

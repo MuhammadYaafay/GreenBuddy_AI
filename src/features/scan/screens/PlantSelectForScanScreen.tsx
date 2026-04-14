@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useEffect } from 'react';
 import {
   View,
   Text,
@@ -40,7 +40,15 @@ function formatScanDate(timestamp: string): string {
 export function PlantSelectForScanScreen({ onSelectPlant }: PlantSelectForScanScreenProps) {
   const { colors, shadows } = useTheme();
   const plants = usePlantsStore((state) => state.plants);
+  const loadPlants = usePlantsStore((state) => state.loadPlants);
   const scans = useScansStore((state) => state.scans);
+  const loadScans = useScansStore((state) => state.loadScans);
+
+  useEffect(() => {
+    loadPlants().then(() => {
+      loadScans();
+    });
+  }, [loadPlants, loadScans]);
 
   const getLastScan = (plantId: string) => {
     return scans

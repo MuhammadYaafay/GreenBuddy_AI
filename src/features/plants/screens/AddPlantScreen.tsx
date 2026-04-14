@@ -1,8 +1,9 @@
 import React, { useState } from 'react';
-import { View, StyleSheet, Text, TouchableOpacity } from 'react-native';
+import { View, StyleSheet, Text, TouchableOpacity, Image } from 'react-native';
+import * as ImagePicker from 'expo-image-picker';
 import { Camera, MapPin, FileText } from 'lucide-react-native';
 import { usePlantsStore } from '@/src/stores/plantsStore';
-import { ScreenContainer, AppHeader, InputField, PrimaryButton, Card } from '@/src/shared/components';
+import { ScreenContainer, AppHeader, InputField, PrimaryButton } from '@/src/shared/components';
 import { useTheme } from '@/src/shared/theme/ThemeContext';
 import { spacing, borderRadius } from '@/src/shared/theme/spacing';
 import { typography } from '@/src/shared/theme/typography';
@@ -24,10 +25,39 @@ export function AddPlantScreen({ onSuccess, onCancel }: AddPlantScreenProps) {
   const [type, setType] = useState<PlantType>('Flowering');
   const [location, setLocation] = useState<Location>('Indoor');
   const [notes, setNotes] = useState('');
+  const [selectedImage, setSelectedImage] = useState<string | null>(null);
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [isLoading, setIsLoading] = useState(false);
 
   const addPlant = usePlantsStore((state) => state.addPlant);
+
+  const handleUploadPhoto = async () => {
+    const permission = await ImagePicker.requestMediaLibraryPermissionsAsync();
+    if (!permission.granted) {
+      setErrors((prev) => ({ ...prev, photo: 'Photo permission is required to upload.' }));
+      return;
+    }
+
+    const result = await ImagePicker.launchImageLibraryAsync({
+      mediaTypes: ['images'],
+      allowsEditing: true,
+      quality: 0.8,
+      aspect: [4, 3],
+      base64: true,
+    });
+
+    if (!result.canceled && result.assets.length > 0) {
+      const asset = result.assets[0];
+      if (asset.base64) {
+        const mimeType = asset.mimeType || 'image/jpeg';
+        setSelectedImage(`data:${mimeType};base64,${asset.base64}`);
+      } else {
+        // Fallback to URI for preview if base64 wasn't returned
+        setSelectedImage(asset.uri);
+      }
+      setErrors((prev) => ({ ...prev, photo: '' }));
+    }
+  };
 
   const handleAddPlant = async () => {
     const newErrors: Record<string, string> = {};
@@ -39,14 +69,16 @@ export function AddPlantScreen({ onSuccess, onCancel }: AddPlantScreenProps) {
     }
 
     setIsLoading(true);
-    setTimeout(() => {
+    try {
       const today = new Date().toISOString().split('T')[0];
-      addPlant({
+      await addPlant({
         name,
         type,
         location,
         healthScore: 85,
-        image: 'https://images.pexels.com/photos/3621519/pexels-photo-3621519.jpeg?auto=compress&cs=tinysrgb&w=400',
+        image:
+          selectedImage ??
+          'https://images.pexels.com/photos/3621519/pexels-photo-3621519.jpeg?auto=compress&cs=tinysrgb&w=400',
         lastWatered: today,
         nextWaterDate: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000).toISOString().split('T')[0],
         sunlight: 'Bright indirect light',
@@ -55,9 +87,13 @@ export function AddPlantScreen({ onSuccess, onCancel }: AddPlantScreenProps) {
         notes: notes || 'New plant added',
         addedDate: today,
       });
-      setIsLoading(false);
       onSuccess();
-    }, 800);
+    } catch (error) {
+      const message = error instanceof Error ? error.message : 'Failed to create plant. Please try again.';
+      setErrors((prev) => ({ ...prev, name: message }));
+    } finally {
+      setIsLoading(false);
+    }
   };
 
   return (
@@ -140,13 +176,24 @@ export function AddPlantScreen({ onSuccess, onCancel }: AddPlantScreenProps) {
           <Text style={[styles.sectionLabel, { color: colors.text }]}>Photo (Optional)</Text>
           <TouchableOpacity
             style={[styles.uploadButton, { borderColor: colors.border, backgroundColor: colors.surfaceSecondary }]}
+            onPress={handleUploadPhoto}
             activeOpacity={0.7}
           >
-            <Camera size={24} color={colors.textTertiary} />
-            <Text style={[styles.uploadText, { color: colors.textSecondary }]}>
-              Upload Photo
-            </Text>
+            {selectedImage ? (
+              <>
+                <Image source={{ uri: selectedImage }} style={styles.previewImage} />
+                <Text style={[styles.uploadText, { color: colors.textSecondary }]}>Change Photo</Text>
+              </>
+            ) : (
+              <>
+                <Camera size={24} color={colors.textTertiary} />
+                <Text style={[styles.uploadText, { color: colors.textSecondary }]}> 
+                  Upload Photo
+                </Text>
+              </>
+            )}
           </TouchableOpacity>
+          {!!errors.photo && <Text style={[styles.uploadError, { color: colors.error }]}>{errors.photo}</Text>}
         </View>
 
         <InputField
@@ -223,6 +270,16 @@ const styles = StyleSheet.create({
   uploadText: {
     ...typography.bodyMedium,
     fontWeight: '600',
+  },
+  previewImage: {
+    width: '100%',
+    height: 140,
+    borderRadius: borderRadius.sm,
+    marginBottom: spacing.sm,
+  },
+  uploadError: {
+    ...typography.small,
+    marginTop: spacing.xs,
   },
   buttonContainer: {
     gap: spacing.sm,

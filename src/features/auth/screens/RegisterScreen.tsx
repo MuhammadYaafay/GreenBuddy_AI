@@ -21,8 +21,8 @@ export function RegisterScreen({ onRegisterSuccess, onNavigateToLogin }: Registe
   const [confirmPassword, setConfirmPassword] = useState('');
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [isLoading, setIsLoading] = useState(false);
-  const setLoggedIn = useUserStore((state) => state.setLoggedIn);
-  const setUser = useUserStore((state) => state.setUser);
+  const register = useUserStore((state) => state.register);
+  const authError = useUserStore((state) => state.authError);
 
   const handleRegister = async () => {
     const newErrors: Record<string, string> = {};
@@ -43,12 +43,14 @@ export function RegisterScreen({ onRegisterSuccess, onNavigateToLogin }: Registe
     }
 
     setIsLoading(true);
-    setTimeout(() => {
-      setLoggedIn(true);
-      setUser({ name, email });
-      setIsLoading(false);
+    try {
+      await register(name.trim(), email, password);
       onRegisterSuccess();
-    }, 800);
+    } catch {
+      // Store already captures API error message.
+    } finally {
+      setIsLoading(false);
+    }
   };
 
   return (
@@ -109,6 +111,10 @@ export function RegisterScreen({ onRegisterSuccess, onNavigateToLogin }: Registe
           loading={isLoading}
           size="lg"
         />
+
+        {!!authError && (
+          <Text style={[styles.apiErrorText, { color: colors.error }]}>{authError}</Text>
+        )}
       </View>
 
       <View style={styles.footer}>
@@ -153,6 +159,10 @@ const styles = StyleSheet.create({
   },
   form: {
     marginBottom: spacing.lg,
+  },
+  apiErrorText: {
+    ...typography.small,
+    marginTop: spacing.sm,
   },
   footer: {
     flexDirection: 'row',

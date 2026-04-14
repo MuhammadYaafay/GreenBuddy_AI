@@ -9,9 +9,10 @@ import { typography } from '@/src/shared/theme/typography';
 interface ScanErrorScreenProps {
   onRetry: () => void;
   onBack: () => void;
+  message?: string;
 }
 
-export function ScanErrorScreen({ onRetry, onBack }: ScanErrorScreenProps) {
+export function ScanErrorScreen({ onRetry, onBack, message }: ScanErrorScreenProps) {
   const { colors } = useTheme();
 
   const tips = [
@@ -34,7 +35,7 @@ export function ScanErrorScreen({ onRetry, onBack }: ScanErrorScreenProps) {
         <Card>
           <Text style={[styles.errorTitle, { color: colors.error }]}>Unable to Process Image</Text>
           <Text style={[styles.errorMessage, { color: colors.textSecondary }]}>
-            The image could not be analyzed. Please ensure the plant is clearly visible and well-lit.
+            {message || 'The image could not be analyzed. Please ensure the plant is clearly visible and well-lit.'}
           </Text>
         </Card>
 

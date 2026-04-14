@@ -6,6 +6,7 @@ import {
   Text,
   ScrollView,
   Image,
+  Alert,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Camera, Upload, Sun, Target, RotateCcw, Clock, ChevronRight, ScanLine } from 'lucide-react-native';
@@ -21,8 +22,8 @@ import type { ScanResult } from '@/src/features/scan/data/scans.mock';
 
 interface CameraScanScreenProps {
   selectedPlant?: Plant;
-  onCapture: () => void;
-  onUpload: () => void;
+  onCapture: (imageData: string) => void;
+  onUpload: (imageData: string) => void;
   onBack: () => void;
   onSelectScan: (scanId: string) => void;
 }
@@ -81,11 +82,21 @@ export function CameraScanScreen({
 
     if (cameraRef.current && cameraReady) {
       try {
-        await cameraRef.current.takePictureAsync({ quality: 0.85, base64: false });
+        const photo = await cameraRef.current.takePictureAsync({ quality: 0.85, base64: true });
+        if (!photo.base64) {
+          Alert.alert('Scan Error', 'Could not capture image data. Please try again.');
+          return;
+        }
+        const imageData = `data:image/jpeg;base64,${photo.base64}`;
+        if (__DEV__) {
+          console.log('[CameraScan] Photo taken:', `${imageData.substring(0, 50)}... (${imageData.length} chars)`);
+        }
+        onCapture(imageData);
+        return;
       } catch {
-        // hardware error fallback — still proceed
+        Alert.alert('Scan Error', 'Camera capture failed. Please try again.');
+        return;
       }
-      onCapture();
     }
     // Camera not ready yet: do nothing (don't jump to processing)
   };
@@ -97,13 +108,35 @@ export function CameraScanScreen({
 
     const result = await ImagePicker.launchImageLibraryAsync({
       mediaTypes: ['images'],
-      allowsEditing: true,
-      aspect: [4, 3],
-      quality: 0.85,
+      allowsEditing: false,
+      quality: 0.95,
+      base64: true,
     });
 
     if (!result.canceled && result.assets.length > 0) {
-      onUpload();
+      const asset = result.assets[0];
+      if (__DEV__) {
+        console.log('[CameraScan] Gallery asset:', {
+          uri: asset.uri ? `${asset.uri.substring(0, 30)}...` : 'null',
+          width: asset.width,
+          height: asset.height,
+          hasBase64: !!asset.base64,
+          base64Length: asset.base64?.length || 0,
+          mimeType: asset.mimeType || 'unknown',
+        });
+      }
+      if (!asset.base64) {
+        Alert.alert('Scan Error', 'Could not read selected image. Please choose another one.');
+        return;
+      }
+      const mimeType = asset.mimeType || 'image/jpeg';
+      const isPng = mimeType.includes('png');
+      const prefix = isPng ? 'data:image/png;base64,' : 'data:image/jpeg;base64,';
+      const imageData = `${prefix}${asset.base64}`;
+      if (__DEV__) {
+        console.log('[CameraScan] Gallery image:', `${imageData.substring(0, 50)}... (${imageData.length} chars)`);
+      }
+      onUpload(imageData);
     }
   };
 

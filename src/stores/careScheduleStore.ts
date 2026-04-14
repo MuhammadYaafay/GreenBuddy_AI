@@ -1,36 +1,45 @@
 import { create } from 'zustand';
 import type { CareTask } from '@/src/features/care/data/careSchedule.mock';
 import { careScheduleData } from '@/src/features/care/data/careSchedule.mock';
+import { greenBuddyApi } from '@/src/shared/api/greenBuddyApi';
 
 interface CareScheduleStore {
   tasks: CareTask[];
-  toggleTaskCompletion: (id: string) => void;
-  addTask: (task: Omit<CareTask, 'id'>) => void;
+  isLoading: boolean;
+  error: string | null;
+  loadTasks: () => Promise<void>;
+  toggleTaskCompletion: (id: string) => Promise<void>;
+  addTask: (task: Omit<CareTask, 'id'>) => Promise<void>;
   getTasksByDate: (date: string) => CareTask[];
   getCompletedCount: () => number;
 }
 
 export const useCareScheduleStore = create<CareScheduleStore>((set, get) => ({
   tasks: careScheduleData,
+  isLoading: false,
+  error: null,
 
-  toggleTaskCompletion: (id) => {
-    set((state) => ({
-      tasks: state.tasks.map((task) =>
-        task.id === id ? { ...task, isCompleted: !task.isCompleted } : task
-      ),
-    }));
+  loadTasks: async () => {
+    set({ isLoading: true, error: null });
+    try {
+      const tasks = await greenBuddyApi.getCareTasks();
+      set({ tasks, isLoading: false });
+    } catch (error) {
+      set({
+        isLoading: false,
+        error: error instanceof Error ? error.message : 'Failed to load care tasks',
+      });
+    }
   },
 
-  addTask: (task) => {
-    set((state) => ({
-      tasks: [
-        ...state.tasks,
-        {
-          ...task,
-          id: Date.now().toString(),
-        } as CareTask,
-      ],
-    }));
+  toggleTaskCompletion: async (id) => {
+    const updated = await greenBuddyApi.toggleCareTask(id);
+    set((state) => ({ tasks: state.tasks.map((task) => (task.id === id ? updated : task)) }));
+  },
+
+  addTask: async (task) => {
+    const created = await greenBuddyApi.createCareTask(task);
+    set((state) => ({ tasks: [...state.tasks, created] }));
   },
 
   getTasksByDate: (date) => {
