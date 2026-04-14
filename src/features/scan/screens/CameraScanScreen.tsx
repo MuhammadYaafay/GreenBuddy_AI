@@ -6,7 +6,6 @@ import {
   Text,
   ScrollView,
   Image,
-  Alert,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Camera, Upload, Sun, Target, RotateCcw, Clock, ChevronRight, ScanLine } from 'lucide-react-native';
@@ -18,6 +17,7 @@ import { spacing, borderRadius } from '@/src/shared/theme/spacing';
 import { typography } from '@/src/shared/theme/typography';
 import { parseBackendDate } from '@/src/shared/utils/dateHelpers';
 import { useScansStore } from '@/src/stores/scansStore';
+import { useToastStore } from '@/src/stores/toastStore';
 import type { Plant } from '@/src/features/plants/data/plants.mock';
 import type { ScanResult } from '@/src/features/scan/data/scans.mock';
 
@@ -58,6 +58,7 @@ export function CameraScanScreen({
   const [permission, requestPermission] = useCameraPermissions();
   const [cameraReady, setCameraReady] = useState(false);
   const cameraRef = useRef<CameraView>(null);
+  const showToast = useToastStore((state) => state.showToast);
 
   const scans = useScansStore((state) => state.scans);
   const plantScans = selectedPlant
@@ -85,7 +86,7 @@ export function CameraScanScreen({
       try {
         const photo = await cameraRef.current.takePictureAsync({ quality: 0.85, base64: true });
         if (!photo.base64) {
-          Alert.alert('Scan Error', 'Could not capture image data. Please try again.');
+          showToast({ message: 'Could not capture image data. Please try again.', kind: 'error' });
           return;
         }
         const imageData = `data:image/jpeg;base64,${photo.base64}`;
@@ -95,7 +96,7 @@ export function CameraScanScreen({
         onCapture(imageData);
         return;
       } catch {
-        Alert.alert('Scan Error', 'Camera capture failed. Please try again.');
+        showToast({ message: 'Camera capture failed. Please try again.', kind: 'error' });
         return;
       }
     }
@@ -127,7 +128,7 @@ export function CameraScanScreen({
         });
       }
       if (!asset.base64) {
-        Alert.alert('Scan Error', 'Could not read selected image. Please choose another one.');
+        showToast({ message: 'Could not read selected image. Please choose another one.', kind: 'error' });
         return;
       }
       const mimeType = asset.mimeType || 'image/jpeg';

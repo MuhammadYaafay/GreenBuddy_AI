@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { View, StyleSheet, Text, TouchableOpacity, Platform } from 'react-native';
 import { Leaf, Mail, Lock } from 'lucide-react-native';
 import { FontAwesome5 } from '@expo/vector-icons';
@@ -23,7 +23,16 @@ export function LoginScreen({ onLoginSuccess, onNavigateToRegister }: LoginScree
   const [isLoading, setIsLoading] = useState(false);
   const login = useUserStore((state) => state.login);
   const authError = useUserStore((state) => state.authError);
+  const clearAuthError = useUserStore((state) => state.clearAuthError);
   const showToast = useToastStore((state) => state.showToast);
+
+  useEffect(() => {
+    if (!authError) return;
+    const timer = setTimeout(() => {
+      clearAuthError();
+    }, 3000);
+    return () => clearTimeout(timer);
+  }, [authError, clearAuthError]);
 
   const handleSocialPress = (provider: 'apple' | 'google') => {
     showToast({
@@ -75,6 +84,7 @@ export function LoginScreen({ onLoginSuccess, onNavigateToRegister }: LoginScree
           onChangeText={(text) => {
             setEmail(text);
             setErrors({ ...errors, email: '' });
+            if (authError) clearAuthError();
           }}
           error={errors.email}
           icon={<Mail size={18} color={colors.textTertiary} />}
@@ -87,6 +97,7 @@ export function LoginScreen({ onLoginSuccess, onNavigateToRegister }: LoginScree
           onChangeText={(text) => {
             setPassword(text);
             setErrors({ ...errors, password: '' });
+            if (authError) clearAuthError();
           }}
           secureTextEntry
           error={errors.password}

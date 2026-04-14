@@ -1,5 +1,5 @@
 import React from 'react';
-import { View, StyleSheet, Text, Alert } from 'react-native';
+import { View, StyleSheet, Text } from 'react-native';
 import { BookOpen } from 'lucide-react-native';
 import { ScreenContainer, AppHeader, PrimaryButton, Card } from '@/src/shared/components';
 import { useTheme } from '@/src/shared/theme/ThemeContext';
@@ -7,6 +7,7 @@ import { spacing, borderRadius } from '@/src/shared/theme/spacing';
 import { typography } from '@/src/shared/theme/typography';
 import { useScansStore } from '@/src/stores/scansStore';
 import { useCareScheduleStore } from '@/src/stores/careScheduleStore';
+import { useToastStore } from '@/src/stores/toastStore';
 import type { CareTask } from '@/src/features/care/data/careSchedule.mock';
 
 interface RecommendationsScreenProps {
@@ -19,6 +20,7 @@ export function RecommendationsScreen({ scanId, onBack, onAddToSchedule }: Recom
   const { colors } = useTheme();
   const scan = useScansStore((state) => state.scans.find((item) => item.id === scanId));
   const addTask = useCareScheduleStore((state) => state.addTask);
+  const showToast = useToastStore((state) => state.showToast);
 
   if (!scan) {
     return (
@@ -110,10 +112,13 @@ export function RecommendationsScreen({ scanId, onBack, onAddToSchedule }: Recom
         // Ignore navigation callback failures; task was already added.
       }
 
-      Alert.alert('Added to Schedule', 'A care task was created from this treatment plan.');
+      showToast({
+        message: 'A care task was created from this treatment plan.',
+        kind: 'success',
+      });
     } catch (error) {
       const message = error instanceof Error ? error.message : 'Failed to add task to schedule.';
-      Alert.alert('Could not add task', message);
+      showToast({ message, kind: 'error' });
     }
   };
 

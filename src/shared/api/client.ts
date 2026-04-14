@@ -10,8 +10,22 @@ export class ApiError extends Error {
   }
 }
 
-const rawBaseUrl = process.env.EXPO_PUBLIC_API_BASE_URL ?? 'http://192.168.0.117:8001';
-export const API_BASE_URL = rawBaseUrl.trim().replace(/\/$/, '');
+function normalizeApiBaseUrl(value: string): string {
+  const trimmed = value.trim().replace(/\/$/, '');
+
+  // Convert Hugging Face Space page URLs to the live app host used by API calls.
+  const match = trimmed.match(/^https?:\/\/huggingface\.co\/spaces\/([^/]+)\/([^/?#]+)$/i);
+  if (match) {
+    const owner = match[1];
+    const space = match[2];
+    return `https://${owner}-${space}.hf.space`;
+  }
+
+  return trimmed;
+}
+
+const rawBaseUrl = process.env.EXPO_PUBLIC_API_BASE_URL ?? '';
+export const API_BASE_URL = normalizeApiBaseUrl(rawBaseUrl);
 
 let authToken: string | null = null;
 

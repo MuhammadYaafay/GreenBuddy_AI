@@ -1,8 +1,9 @@
 import React, { useState } from 'react';
-import { View, StyleSheet, Text, Alert, Image, TouchableOpacity } from 'react-native';
+import { View, StyleSheet, Text, Image, TouchableOpacity } from 'react-native';
 import * as ImagePicker from 'expo-image-picker';
 import { Camera } from 'lucide-react-native';
 import { useUserStore } from '@/src/stores/userStore';
+import { useToastStore } from '@/src/stores/toastStore';
 import { ScreenContainer, AppHeader, Card, PrimaryButton, InputField } from '@/src/shared/components';
 import { useTheme } from '@/src/shared/theme/ThemeContext';
 import { spacing, borderRadius } from '@/src/shared/theme/spacing';
@@ -17,6 +18,7 @@ export function EditProfileScreen({ onBack, onSave }: EditProfileScreenProps) {
   const { colors } = useTheme();
   const user = useUserStore((state) => state.user);
   const updateUser = useUserStore((state) => state.updateUser);
+  const showToast = useToastStore((state) => state.showToast);
 
   const [name, setName] = useState(user?.name || '');
   const [email, setEmail] = useState(user?.email || '');
@@ -26,7 +28,10 @@ export function EditProfileScreen({ onBack, onSave }: EditProfileScreenProps) {
   const handlePickImage = async () => {
     const permission = await ImagePicker.requestMediaLibraryPermissionsAsync();
     if (!permission.granted) {
-      Alert.alert('Permission Required', 'Photo permission is required to select profile image.');
+      showToast({
+        message: 'Photo permission is required to select profile image.',
+        kind: 'error',
+      });
       return;
     }
 
@@ -47,20 +52,23 @@ export function EditProfileScreen({ onBack, onSave }: EditProfileScreenProps) {
       return;
     }
 
-    Alert.alert('Upload Error', 'Could not read image data. Please choose another photo.');
+    showToast({
+      message: 'Could not read image data. Please choose another photo.',
+      kind: 'error',
+    });
   };
 
   const handleSave = async () => {
     if (!name.trim()) {
-      Alert.alert('Validation Error', 'Please enter your name');
+      showToast({ message: 'Please enter your name', kind: 'error' });
       return;
     }
     if (!email.trim()) {
-      Alert.alert('Validation Error', 'Please enter your email');
+      showToast({ message: 'Please enter your email', kind: 'error' });
       return;
     }
     if (!email.includes('@')) {
-      Alert.alert('Validation Error', 'Please enter a valid email');
+      showToast({ message: 'Please enter a valid email', kind: 'error' });
       return;
     }
 
@@ -71,12 +79,12 @@ export function EditProfileScreen({ onBack, onSave }: EditProfileScreenProps) {
         email: email.trim(),
         image,
       });
-      Alert.alert('Success', 'Profile updated successfully');
+      showToast({ message: 'Profile updated successfully', kind: 'success' });
       onSave?.();
       onBack();
     } catch (error) {
       const message = error instanceof Error ? error.message : 'Failed to update profile';
-      Alert.alert('Update Failed', message);
+      showToast({ message, kind: 'error' });
     } finally {
       setIsSaving(false);
     }

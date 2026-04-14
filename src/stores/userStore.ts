@@ -13,6 +13,7 @@ interface UserStore {
   preferences: UserPreferences;
   isAuthLoading: boolean;
   authError: string | null;
+  clearAuthError: () => void;
   setLoggedIn: (logged: boolean) => void;
   setUser: (user: { name: string; email: string; image?: string; createdAt?: string } | null) => void;
   login: (email: string, password: string) => Promise<void>;
@@ -32,6 +33,10 @@ export const useUserStore = create<UserStore>((set) => ({
     notifications: true,
     darkMode: true,
     theme: 'dark',
+  },
+
+  clearAuthError: () => {
+    set({ authError: null });
   },
 
   setLoggedIn: (logged) => {
