@@ -26,6 +26,8 @@ import { AlertsScreen } from '@/src/features/alerts/screens/AlertsScreen';
 import { ProfileSettingsScreen } from '@/src/features/profile/screens/ProfileSettingsScreen';
 import { UserProfileScreen } from '@/src/features/profile/screens/UserProfileScreen';
 import { EditProfileScreen } from '@/src/features/profile/screens/EditProfileScreen';
+import { PrivacyPolicyScreen } from '@/src/features/profile/screens/PrivacyPolicyScreen';
+import { TermsOfServiceScreen } from '@/src/features/profile/screens/TermsOfServiceScreen';
 import { ChatAssistantScreen } from '@/src/features/assistant/screens/ChatAssistantScreen';
 import { PlantSelectForChatScreen } from '@/src/features/assistant/screens/PlantSelectForChatScreen';
 import { PlantSelectForAnalyticsScreen } from '@/src/features/plants/screens/PlantSelectForAnalyticsScreen';
@@ -582,6 +584,8 @@ function ProfileStack({ onLogout, resetKey }: { onLogout: () => void; resetKey: 
             onLogout={onLogout}
             onViewProfile={() => props.navigation.navigate('Profile')}
             onEditProfile={() => props.navigation.navigate('Edit')}
+            onPrivacyPolicy={() => props.navigation.navigate('PrivacyPolicy')}
+            onTermsOfService={() => props.navigation.navigate('TermsOfService')}
           />
         )}
       </ProfileStackNav.Screen>
@@ -603,6 +607,14 @@ function ProfileStack({ onLogout, resetKey }: { onLogout: () => void; resetKey: 
             onSave={() => props.navigation.goBack()}
           />
         )}
+      </ProfileStackNav.Screen>
+
+      <ProfileStackNav.Screen name="PrivacyPolicy">
+        {(props) => <PrivacyPolicyScreen onBack={() => props.navigation.goBack()} />}
+      </ProfileStackNav.Screen>
+
+      <ProfileStackNav.Screen name="TermsOfService">
+        {(props) => <TermsOfServiceScreen onBack={() => props.navigation.goBack()} />}
       </ProfileStackNav.Screen>
     </ProfileStackNav.Navigator>
   );

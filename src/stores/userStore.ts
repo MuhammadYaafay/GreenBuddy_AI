@@ -9,16 +9,17 @@ interface UserPreferences {
 
 interface UserStore {
   isLoggedIn: boolean;
-  user: { name: string; email: string } | null;
+  user: { name: string; email: string; image?: string; createdAt?: string } | null;
   preferences: UserPreferences;
   isAuthLoading: boolean;
   authError: string | null;
   setLoggedIn: (logged: boolean) => void;
-  setUser: (user: { name: string; email: string } | null) => void;
+  setUser: (user: { name: string; email: string; image?: string; createdAt?: string } | null) => void;
   login: (email: string, password: string) => Promise<void>;
   register: (name: string, email: string, password: string) => Promise<void>;
+  loadProfile: () => Promise<void>;
   logout: () => void;
-  updateUser: (updates: Partial<{ name: string; email: string }>) => void;
+  updateUser: (updates: Partial<{ name: string; email: string; image?: string }>) => Promise<void>;
   updatePreferences: (prefs: Partial<UserPreferences>) => void;
 }
 
@@ -47,7 +48,11 @@ export const useUserStore = create<UserStore>((set) => ({
       const response = await greenBuddyApi.login(email, password);
       set({
         isLoggedIn: true,
-        user: response.user,
+        user: {
+          name: response.user.name,
+          email: response.user.email,
+          image: response.user.image ?? undefined,
+        },
         isAuthLoading: false,
       });
     } catch (error) {
@@ -65,7 +70,11 @@ export const useUserStore = create<UserStore>((set) => ({
       const response = await greenBuddyApi.register(name, email, password);
       set({
         isLoggedIn: true,
-        user: response.user,
+        user: {
+          name: response.user.name,
+          email: response.user.email,
+          image: response.user.image ?? undefined,
+        },
         isAuthLoading: false,
       });
     } catch (error) {
@@ -77,14 +86,44 @@ export const useUserStore = create<UserStore>((set) => ({
     }
   },
 
+  loadProfile: async () => {
+    try {
+      const profile = await greenBuddyApi.getMyProfile();
+      set((state) => ({
+        user: {
+          name: profile.name,
+          email: profile.email,
+          image: profile.image ?? undefined,
+          createdAt: profile.created_at,
+        },
+        preferences: {
+          ...state.preferences,
+          ...profile.preferences,
+        },
+      }));
+    } catch {
+      // Keep existing auth user state if profile load fails.
+    }
+  },
+
   logout: () => {
     greenBuddyApi.logout();
     set({ isLoggedIn: false, user: null, authError: null });
   },
 
-  updateUser: (updates) => {
+  updateUser: async (updates) => {
+    const profile = await greenBuddyApi.updateMyProfile(updates);
     set((state) => ({
-      user: state.user ? { ...state.user, ...updates } : null,
+      user: {
+        name: profile.name,
+        email: profile.email,
+        image: profile.image ?? undefined,
+        createdAt: profile.created_at,
+      },
+      preferences: {
+        ...state.preferences,
+        ...profile.preferences,
+      },
     }));
   },
 

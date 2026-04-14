@@ -1,5 +1,5 @@
 import React from 'react';
-import { View, StyleSheet, Text, Switch, TouchableOpacity } from 'react-native';
+import { View, StyleSheet, Text, Switch, TouchableOpacity, Image } from 'react-native';
 import { User, Moon, Sun, Bell, Info, Shield, FileText, LogOut, ChevronRight } from 'lucide-react-native';
 import { useUserStore } from '@/src/stores/userStore';
 import { ScreenContainer, AppHeader, Card, PrimaryButton } from '@/src/shared/components';
@@ -12,13 +12,17 @@ interface ProfileSettingsScreenProps {
   onLogout: () => void;
   onViewProfile?: () => void;
   onEditProfile?: () => void;
+  onPrivacyPolicy?: () => void;
+  onTermsOfService?: () => void;
 }
 
 export function ProfileSettingsScreen({ 
   onBack, 
   onLogout, 
   onViewProfile = () => {}, 
-  onEditProfile = () => {} 
+  onEditProfile = () => {},
+  onPrivacyPolicy = () => {},
+  onTermsOfService = () => {}
 }: ProfileSettingsScreenProps) {
   const { colors, isDark, toggleTheme } = useTheme();
   const user = useUserStore((state) => state.user);
@@ -33,9 +37,13 @@ export function ProfileSettingsScreen({
       {/* Profile Card */}
       <Card variant="elevated">
         <View style={styles.profileSection}>
-          <View style={[styles.avatar, { backgroundColor: colors.primaryLight }]}>
-            <User size={28} color={colors.primary} />
-          </View>
+          {user?.image ? (
+            <Image source={{ uri: user.image }} style={styles.avatarImage} />
+          ) : (
+            <View style={[styles.avatar, { backgroundColor: colors.primaryLight }]}> 
+              <User size={28} color={colors.primary} />
+            </View>
+          )}
           <View style={styles.profileInfo}>
             <Text style={[styles.profileName, { color: colors.text }]}>
               {user?.name || 'User'}
@@ -127,7 +135,7 @@ export function ProfileSettingsScreen({
           </View>
           <Text style={[styles.aboutValue, { color: colors.text }]}>1.0.0</Text>
         </View>
-        <TouchableOpacity style={[styles.linkRow, { borderBottomColor: colors.borderLight }]}>
+        <TouchableOpacity style={[styles.linkRow, { borderBottomColor: colors.borderLight }]} onPress={onPrivacyPolicy}> 
           <View style={styles.settingLeft}>
             <View style={[styles.settingIcon, { backgroundColor: colors.surfaceSecondary }]}>
               <Shield size={16} color={colors.textSecondary} />
@@ -136,7 +144,7 @@ export function ProfileSettingsScreen({
           </View>
           <ChevronRight size={16} color={colors.textTertiary} />
         </TouchableOpacity>
-        <TouchableOpacity style={styles.linkRow}>
+        <TouchableOpacity style={styles.linkRow} onPress={onTermsOfService}>
           <View style={styles.settingLeft}>
             <View style={[styles.settingIcon, { backgroundColor: colors.surfaceSecondary }]}>
               <FileText size={16} color={colors.textSecondary} />
@@ -179,6 +187,11 @@ const styles = StyleSheet.create({
     borderRadius: 18,
     justifyContent: 'center',
     alignItems: 'center',
+  },
+  avatarImage: {
+    width: 56,
+    height: 56,
+    borderRadius: 18,
   },
   profileInfo: {
     flex: 1,

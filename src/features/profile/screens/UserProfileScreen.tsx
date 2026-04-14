@@ -1,7 +1,8 @@
 import React from 'react';
-import { View, StyleSheet, Text, TouchableOpacity, ScrollView } from 'react-native';
+import { View, StyleSheet, Text, TouchableOpacity, Image } from 'react-native';
 import { User, Mail, MapPin, Edit, Settings, LogOut, ChevronRight } from 'lucide-react-native';
 import { useUserStore } from '@/src/stores/userStore';
+import { usePlantsStore } from '@/src/stores/plantsStore';
 import { ScreenContainer, AppHeader, Card, PrimaryButton } from '@/src/shared/components';
 import { useTheme } from '@/src/shared/theme/ThemeContext';
 import { spacing, borderRadius } from '@/src/shared/theme/spacing';
@@ -18,15 +19,22 @@ export function UserProfileScreen({
   onLogout,
   onEditProfile,
 }: UserProfileScreenProps) {
-  const { colors, shadows } = useTheme();
+  const { colors } = useTheme();
   const user = useUserStore((state) => state.user);
   const preferences = useUserStore((state) => state.preferences);
+  const plants = usePlantsStore((state) => state.plants);
 
-  const joinDate = new Date().toLocaleDateString('en-US', {
-    year: 'numeric',
-    month: 'long',
-    day: 'numeric',
-  });
+  const totalPlants = plants.length;
+  const healthyPlants = plants.filter((p) => p.healthScore >= 80).length;
+  const carePlants = plants.filter((p) => p.healthScore < 80).length;
+
+  const joinDate = user?.createdAt
+    ? new Date(user.createdAt).toLocaleDateString('en-US', {
+        year: 'numeric',
+        month: 'long',
+        day: 'numeric',
+      })
+    : '-';
 
   const menuItems = [
     {
@@ -51,9 +59,13 @@ export function UserProfileScreen({
 
       {/* Profile Header */}
       <View style={[styles.profileHeader, { backgroundColor: colors.primaryLight }]}>
-        <View style={[styles.avatar, { backgroundColor: colors.primary }]}>
-          <User size={40} color={colors.textInverse} strokeWidth={2} />
-        </View>
+        {user?.image ? (
+          <Image source={{ uri: user.image }} style={styles.avatarImage} />
+        ) : (
+          <View style={[styles.avatar, { backgroundColor: colors.primary }]}> 
+            <User size={40} color={colors.textInverse} strokeWidth={2} />
+          </View>
+        )}
         <View style={styles.profileInfo}>
           <Text style={[styles.profileName, { color: colors.text }]}>
             {user?.name || 'Green Gardener'}
@@ -75,15 +87,15 @@ export function UserProfileScreen({
       {/* Profile Stats */}
       <View style={styles.statsContainer}>
         <View style={[styles.statCard, { backgroundColor: colors.surfaceSecondary }]}>
-          <Text style={[styles.statNumber, { color: colors.primary }]}>12</Text>
+          <Text style={[styles.statNumber, { color: colors.primary }]}>{totalPlants}</Text>
           <Text style={[styles.statLabel, { color: colors.textSecondary }]}>Plants</Text>
         </View>
         <View style={[styles.statCard, { backgroundColor: colors.surfaceSecondary }]}>
-          <Text style={[styles.statNumber, { color: colors.success }]}>8</Text>
+          <Text style={[styles.statNumber, { color: colors.success }]}>{healthyPlants}</Text>
           <Text style={[styles.statLabel, { color: colors.textSecondary }]}>Healthy</Text>
         </View>
         <View style={[styles.statCard, { backgroundColor: colors.surfaceSecondary }]}>
-          <Text style={[styles.statNumber, { color: colors.warning }]}>4</Text>
+          <Text style={[styles.statNumber, { color: colors.warning }]}>{carePlants}</Text>
           <Text style={[styles.statLabel, { color: colors.textSecondary }]}>Care</Text>
         </View>
       </View>
@@ -189,22 +201,27 @@ export function UserProfileScreen({
 const styles = StyleSheet.create({
   content: {
     paddingHorizontal: spacing.lg,
-    paddingTop: spacing.md,
+    paddingTop: spacing.sm,
   },
   profileHeader: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: spacing.lg,
-    padding: spacing.lg,
+    gap: spacing.md,
+    padding: spacing.md,
     borderRadius: borderRadius.lg,
-    marginBottom: spacing.lg,
+    marginBottom: spacing.md,
   },
   avatar: {
-    width: 64,
-    height: 64,
-    borderRadius: 32,
+    width: 56,
+    height: 56,
+    borderRadius: 28,
     justifyContent: 'center',
     alignItems: 'center',
+  },
+  avatarImage: {
+    width: 56,
+    height: 56,
+    borderRadius: 28,
   },
   profileInfo: {
     flex: 1,
@@ -217,21 +234,21 @@ const styles = StyleSheet.create({
     ...typography.small,
   },
   editButton: {
-    width: 40,
-    height: 40,
-    borderRadius: 20,
+    width: 34,
+    height: 34,
+    borderRadius: 17,
     justifyContent: 'center',
     alignItems: 'center',
   },
   statsContainer: {
     flexDirection: 'row',
     gap: spacing.sm,
-    marginBottom: spacing.lg,
+    marginBottom: spacing.md,
   },
   statCard: {
     flex: 1,
     borderRadius: borderRadius.md,
-    paddingVertical: spacing.md,
+    paddingVertical: spacing.sm + 2,
     alignItems: 'center',
   },
   statNumber: {
@@ -243,13 +260,13 @@ const styles = StyleSheet.create({
   },
   sectionTitle: {
     ...typography.h4,
-    marginBottom: spacing.md,
+    marginBottom: spacing.sm,
   },
   detailRow: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: spacing.md,
-    paddingVertical: spacing.md,
+    paddingVertical: spacing.sm + 2,
   },
   detailIcon: {
     width: 32,
@@ -277,7 +294,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: spacing.md,
-    paddingVertical: spacing.md,
+    paddingVertical: spacing.sm + 2,
   },
   menuIcon: {
     width: 32,
@@ -298,7 +315,7 @@ const styles = StyleSheet.create({
     marginTop: spacing.xs,
   },
   logoutSection: {
-    marginTop: spacing.md,
-    marginBottom: spacing.xxl,
+    marginTop: spacing.sm,
+    marginBottom: spacing.lg,
   },
 });

@@ -1,5 +1,7 @@
 import React, { useState } from 'react';
-import { View, StyleSheet, Text, ScrollView, Alert } from 'react-native';
+import { View, StyleSheet, Text, Alert, Image, TouchableOpacity } from 'react-native';
+import * as ImagePicker from 'expo-image-picker';
+import { Camera } from 'lucide-react-native';
 import { useUserStore } from '@/src/stores/userStore';
 import { ScreenContainer, AppHeader, Card, PrimaryButton, InputField } from '@/src/shared/components';
 import { useTheme } from '@/src/shared/theme/ThemeContext';
@@ -18,9 +20,37 @@ export function EditProfileScreen({ onBack, onSave }: EditProfileScreenProps) {
 
   const [name, setName] = useState(user?.name || '');
   const [email, setEmail] = useState(user?.email || '');
+  const [image, setImage] = useState<string | undefined>(user?.image);
   const [isSaving, setIsSaving] = useState(false);
 
-  const handleSave = () => {
+  const handlePickImage = async () => {
+    const permission = await ImagePicker.requestMediaLibraryPermissionsAsync();
+    if (!permission.granted) {
+      Alert.alert('Permission Required', 'Photo permission is required to select profile image.');
+      return;
+    }
+
+    const result = await ImagePicker.launchImageLibraryAsync({
+      mediaTypes: ['images'],
+      allowsEditing: true,
+      quality: 0.85,
+      aspect: [1, 1],
+      base64: true,
+    });
+
+    if (result.canceled || result.assets.length === 0) return;
+
+    const asset = result.assets[0];
+    if (asset.base64) {
+      const mimeType = asset.mimeType || 'image/jpeg';
+      setImage(`data:${mimeType};base64,${asset.base64}`);
+      return;
+    }
+
+    Alert.alert('Upload Error', 'Could not read image data. Please choose another photo.');
+  };
+
+  const handleSave = async () => {
     if (!name.trim()) {
       Alert.alert('Validation Error', 'Please enter your name');
       return;
@@ -35,14 +65,21 @@ export function EditProfileScreen({ onBack, onSave }: EditProfileScreenProps) {
     }
 
     setIsSaving(true);
-    // Simulate save delay
-    setTimeout(() => {
-      updateUser({ name, email });
-      setIsSaving(false);
+    try {
+      await updateUser({
+        name: name.trim(),
+        email: email.trim(),
+        image,
+      });
       Alert.alert('Success', 'Profile updated successfully');
       onSave?.();
       onBack();
-    }, 500);
+    } catch (error) {
+      const message = error instanceof Error ? error.message : 'Failed to update profile';
+      Alert.alert('Update Failed', message);
+    } finally {
+      setIsSaving(false);
+    }
   };
 
   return (
@@ -52,12 +89,17 @@ export function EditProfileScreen({ onBack, onSave }: EditProfileScreenProps) {
       <View style={styles.content}>
 
       <Card variant="elevated">
-        <View style={[styles.avatar, { backgroundColor: colors.primaryLight }]}>
-          <Text style={styles.avatarText}>👤</Text>
-        </View>
-        <Text style={[styles.avatarHint, { color: colors.textSecondary }]}>
-          Avatar placeholder
-        </Text>
+        {image ? (
+          <Image source={{ uri: image }} style={styles.avatarImage} />
+        ) : (
+          <View style={[styles.avatar, { backgroundColor: colors.primaryLight }]}> 
+            <Text style={styles.avatarText}>👤</Text>
+          </View>
+        )}
+        <TouchableOpacity style={[styles.uploadBtn, { borderColor: colors.border }]} onPress={handlePickImage}>
+          <Camera size={14} color={colors.primary} />
+          <Text style={[styles.uploadBtnText, { color: colors.primary }]}>Change Photo</Text>
+        </TouchableOpacity>
       </Card>
 
       {/* Form Fields */}
@@ -92,14 +134,14 @@ export function EditProfileScreen({ onBack, onSave }: EditProfileScreenProps) {
           label={isSaving ? 'Saving...' : 'Save Changes'}
           onPress={handleSave}
           variant="primary"
-          size="lg"
+          size="md"
           disabled={isSaving}
         />
         <PrimaryButton
           label="Cancel"
           onPress={onBack}
           variant="outline"
-          size="lg"
+          size="md"
           disabled={isSaving}
         />
       </View>
@@ -111,30 +153,47 @@ export function EditProfileScreen({ onBack, onSave }: EditProfileScreenProps) {
 const styles = StyleSheet.create({
   content: {
     paddingHorizontal: spacing.lg,
-    paddingTop: spacing.md,
+    paddingTop: spacing.sm,
   },
   avatar: {
-    width: 80,
-    height: 80,
-    borderRadius: 40,
+    width: 68,
+    height: 68,
+    borderRadius: 34,
     justifyContent: 'center',
     alignItems: 'center',
     alignSelf: 'center',
-    marginBottom: spacing.md,
+    marginBottom: spacing.sm,
+  },
+  avatarImage: {
+    width: 68,
+    height: 68,
+    borderRadius: 34,
+    alignSelf: 'center',
+    marginBottom: spacing.sm,
   },
   avatarText: {
-    fontSize: 36,
+    fontSize: 30,
   },
-  avatarHint: {
-    ...typography.small,
-    textAlign: 'center',
+  uploadBtn: {
+    alignSelf: 'center',
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.xs,
+    borderWidth: 1,
+    borderRadius: borderRadius.full,
+    paddingHorizontal: spacing.md,
+    paddingVertical: spacing.xs + 1,
+  },
+  uploadBtnText: {
+    ...typography.caption,
+    fontWeight: '700',
   },
   sectionTitle: {
     ...typography.h4,
-    marginBottom: spacing.lg,
+    marginBottom: spacing.sm,
   },
   formGroup: {
-    marginBottom: spacing.lg,
+    marginBottom: spacing.sm,
   },
   label: {
     ...typography.bodyMedium,
@@ -142,7 +201,7 @@ const styles = StyleSheet.create({
     marginBottom: spacing.sm,
   },
   buttonContainer: {
-    gap: spacing.md,
-    marginBottom: spacing.xxl,
+    gap: spacing.sm,
+    marginBottom: spacing.lg,
   },
 });

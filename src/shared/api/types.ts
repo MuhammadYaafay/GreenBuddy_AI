@@ -1,6 +1,24 @@
 export interface AuthUserDto {
   name: string;
   email: string;
+  image?: string | null;
+}
+
+export interface UserPreferencesDto {
+  notifications: boolean;
+  darkMode: boolean;
+  theme: 'light' | 'dark';
+}
+
+export interface UserProfileDto extends AuthUserDto {
+  preferences: UserPreferencesDto;
+  created_at?: string;
+}
+
+export interface UserProfileUpdateDto {
+  name?: string;
+  email?: string;
+  image?: string;
 }
 
 export interface AuthResponseDto {

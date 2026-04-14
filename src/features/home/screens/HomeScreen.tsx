@@ -169,7 +169,7 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   greeting: {
-    ...typography.h3,
+    ...typography.h4,
   },
   subtitle: {
     ...typography.small,

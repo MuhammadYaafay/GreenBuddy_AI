@@ -1,5 +1,5 @@
 import React, { useState, useRef } from 'react';
-import { View, TextInput, Text, StyleSheet, Animated } from 'react-native';
+import { View, TextInput, Text, StyleSheet, Animated, KeyboardTypeOptions } from 'react-native';
 import { useTheme } from '../theme/ThemeContext';
 import { spacing, borderRadius } from '../theme/spacing';
 import { typography } from '../theme/typography';
@@ -13,6 +13,8 @@ interface InputFieldProps {
   multiline?: boolean;
   secureTextEntry?: boolean;
   icon?: React.ReactNode;
+  editable?: boolean;
+  keyboardType?: KeyboardTypeOptions;
 }
 
 export function InputField({
@@ -24,6 +26,8 @@ export function InputField({
   multiline = false,
   secureTextEntry = false,
   icon,
+  editable = true,
+  keyboardType = 'default',
 }: InputFieldProps) {
   const [isFocused, setIsFocused] = useState(false);
   const { colors } = useTheme();
@@ -80,6 +84,8 @@ export function InputField({
           onBlur={handleBlur}
           multiline={multiline}
           secureTextEntry={secureTextEntry}
+          editable={editable}
+          keyboardType={keyboardType}
           placeholderTextColor={colors.textTertiary}
         />
       </Animated.View>

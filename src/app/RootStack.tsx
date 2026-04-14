@@ -19,6 +19,7 @@ export function RootStack() {
   const [appState, setAppState] = useState<'splash' | 'onboarding' | 'auth' | 'app'>('splash');
   const [currentAuthScreen, setCurrentAuthScreen] = useState<'login' | 'register'>('login');
   const isLoggedIn = useUserStore((state) => state.isLoggedIn);
+  const loadProfile = useUserStore((state) => state.loadProfile);
   const logout = useUserStore((state) => state.logout);
   const loadPlants = usePlantsStore((state) => state.loadPlants);
   const loadAlerts = useAlertsStore((state) => state.loadAlerts);
@@ -43,13 +44,14 @@ export function RootStack() {
   useEffect(() => {
     if (isLoggedIn) {
       setAppState('app');
+      loadProfile();
       loadPlants().then(() => {
         loadScans();
       });
       loadAlerts();
       loadTasks();
     }
-  }, [isLoggedIn, loadAlerts, loadPlants, loadScans, loadTasks]);
+  }, [isLoggedIn, loadAlerts, loadPlants, loadProfile, loadScans, loadTasks]);
 
   const handleLogout = () => {
     logout();

@@ -9,6 +9,8 @@ import type {
   AlertUnreadCountDto,
   ApiRootInfoDto,
   AuthResponseDto,
+  UserProfileDto,
+  UserProfileUpdateDto,
   BasicMessageDto,
   CareStatsDto,
   CareTasksByDateDto,
@@ -345,6 +347,14 @@ export const greenBuddyApi = {
 
   logout() {
     setAuthToken(null);
+  },
+
+  getMyProfile() {
+    return api.get<UserProfileDto>('/auth/me');
+  },
+
+  updateMyProfile(payload: UserProfileUpdateDto) {
+    return api.put<UserProfileDto>('/auth/me', payload);
   },
 
   // Plants
