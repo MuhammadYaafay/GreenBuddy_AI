@@ -6,9 +6,10 @@ import {
   TextInput,
   TouchableOpacity,
   Text,
-  KeyboardAvoidingView,
+  Keyboard,
   Platform,
 } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Send } from 'lucide-react-native';
 import { useChatStore } from '@/src/stores/chatStore';
 import { ScreenContainer, AppHeader } from '@/src/shared/components';
@@ -59,6 +60,7 @@ interface ChatAssistantScreenProps {
 
 export function ChatAssistantScreen({ onBack, selectedPlant }: ChatAssistantScreenProps) {
   const { colors } = useTheme();
+  const insets = useSafeAreaInsets();
   const messages = useChatStore((state) => state.messages);
   const addMessage = useChatStore((state) => state.addMessage);
   const loadMessages = useChatStore((state) => state.loadMessages);
@@ -66,7 +68,11 @@ export function ChatAssistantScreen({ onBack, selectedPlant }: ChatAssistantScre
   const error = useChatStore((state) => state.error);
   const [input, setInput] = useState('');
   const [isLoading, setIsLoading] = useState(false);
+  const [keyboardHeight, setKeyboardHeight] = useState(0);
+  const [composerHeight, setComposerHeight] = useState(84);
   const listRef = useRef<FlatList>(null);
+
+  const keyboardOffset = Math.max(0, keyboardHeight - insets.bottom);
 
   const keyExtractor = useCallback((item: ChatMessage) => item.id, []);
 
@@ -84,6 +90,27 @@ export function ChatAssistantScreen({ onBack, selectedPlant }: ChatAssistantScre
       loadMessages(selectedPlant.id);
     }
   }, [loadMessages, selectedPlant?.id]);
+
+  useEffect(() => {
+    const showEvent = Platform.OS === 'ios' ? 'keyboardWillShow' : 'keyboardDidShow';
+    const hideEvent = Platform.OS === 'ios' ? 'keyboardWillHide' : 'keyboardDidHide';
+
+    const showSubscription = Keyboard.addListener(showEvent, (event) => {
+      setKeyboardHeight(event.endCoordinates.height);
+      requestAnimationFrame(() => {
+        listRef.current?.scrollToEnd({ animated: true });
+      });
+    });
+
+    const hideSubscription = Keyboard.addListener(hideEvent, () => {
+      setKeyboardHeight(0);
+    });
+
+    return () => {
+      showSubscription.remove();
+      hideSubscription.remove();
+    };
+  }, []);
 
   const handleSend = async () => {
     if (!input.trim()) return;
@@ -116,18 +143,17 @@ export function ChatAssistantScreen({ onBack, selectedPlant }: ChatAssistantScre
   return (
     <ScreenContainer scrollable={false}>
       <AppHeader title={selectedPlant ? `Chat: ${selectedPlant.name}` : 'Plant Assistant'} onBack={onBack} />
-      <KeyboardAvoidingView
-        style={{ flex: 1 }}
-        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-        keyboardVerticalOffset={Platform.OS === 'ios' ? 8 : 0}
-      >
+      <View style={styles.chatBody}>
         <View style={styles.messagesWrap}>
           <FlatList
             ref={listRef}
             data={messages}
             keyExtractor={keyExtractor}
             renderItem={renderMessage}
-            contentContainerStyle={styles.messagesContent}
+            contentContainerStyle={[
+              styles.messagesContent,
+              { paddingBottom: composerHeight + spacing.sm + keyboardOffset },
+            ]}
             keyboardDismissMode={Platform.OS === 'ios' ? 'interactive' : 'on-drag'}
             keyboardShouldPersistTaps="handled"
             removeClippedSubviews
@@ -138,43 +164,63 @@ export function ChatAssistantScreen({ onBack, selectedPlant }: ChatAssistantScre
           />
         </View>
 
-        {isLoading && (
-          <View style={[styles.typingContainer, { backgroundColor: colors.surfaceSecondary }]}>
-            <Text style={[styles.typingText, { color: colors.textSecondary }]}>Assistant is typing...</Text>
-          </View>
-        )}
+        <View
+          onLayout={(event) => setComposerHeight(event.nativeEvent.layout.height)}
+          style={[
+            styles.composerWrap,
+            {
+              bottom: keyboardOffset,
+              backgroundColor: colors.surface,
+              borderTopColor: colors.borderLight,
+            },
+          ]}
+        >
+          {isLoading && (
+            <View style={[styles.typingContainer, { backgroundColor: colors.surfaceSecondary }]}> 
+              <Text style={[styles.typingText, { color: colors.textSecondary }]}>Assistant is typing...</Text>
+            </View>
+          )}
 
-        {!!error && (
-          <View style={[styles.typingContainer, { backgroundColor: colors.errorLight }]}>
-            <Text style={[styles.typingText, { color: colors.error }]}>{error}</Text>
-          </View>
-        )}
+          {!!error && (
+            <View style={[styles.typingContainer, { backgroundColor: colors.errorLight }]}> 
+              <Text style={[styles.typingText, { color: colors.error }]}>{error}</Text>
+            </View>
+          )}
 
-        <View style={[styles.inputContainer, { backgroundColor: colors.surface, borderTopColor: colors.borderLight }]}>
-          <TextInput
+          <View
             style={[
-              styles.input,
-              { backgroundColor: colors.surfaceSecondary, color: colors.text },
+              styles.inputContainer,
+              {
+                paddingBottom: Math.max(insets.bottom, spacing.sm),
+              },
             ]}
-            placeholder="Ask about plant care..."
-            value={input}
-            onChangeText={setInput}
-            placeholderTextColor={colors.textTertiary}
-            editable={!isLoading}
-          />
-          <TouchableOpacity
-            style={[
-              styles.sendButton,
-              { backgroundColor: colors.primary },
-              (!input.trim() || isLoading) && styles.sendButtonDisabled,
-            ]}
-            onPress={handleSend}
-            disabled={!input.trim() || isLoading}
           >
-            <Send size={18} color={colors.textInverse} />
-          </TouchableOpacity>
+            <TextInput
+              style={[
+                styles.input,
+                { backgroundColor: colors.surfaceSecondary, color: colors.text },
+              ]}
+              placeholder="Ask about plant care..."
+              value={input}
+              onChangeText={setInput}
+              placeholderTextColor={colors.textTertiary}
+              editable={!isLoading}
+              onFocus={() => listRef.current?.scrollToEnd({ animated: true })}
+            />
+            <TouchableOpacity
+              style={[
+                styles.sendButton,
+                { backgroundColor: colors.primary },
+                (!input.trim() || isLoading) && styles.sendButtonDisabled,
+              ]}
+              onPress={handleSend}
+              disabled={!input.trim() || isLoading}
+            >
+              <Send size={18} color={colors.textInverse} />
+            </TouchableOpacity>
+          </View>
         </View>
-      </KeyboardAvoidingView>
+      </View>
     </ScreenContainer>
   );
 }
@@ -187,6 +233,15 @@ const styles = StyleSheet.create({
   },
   messagesWrap: {
     flex: 1,
+  },
+  chatBody: {
+    flex: 1,
+  },
+  composerWrap: {
+    position: 'absolute',
+    left: 0,
+    right: 0,
+    borderTopWidth: 1,
   },
   messageContainer: {
     marginBottom: spacing.md,
@@ -217,7 +272,6 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     paddingHorizontal: spacing.lg,
     paddingVertical: spacing.md,
-    borderTopWidth: 1,
     gap: spacing.sm,
     alignItems: 'center',
   },
