@@ -1,8 +1,10 @@
-import React from 'react';
+import React, { useCallback, useState } from 'react';
 import { View, StyleSheet, Text, TouchableOpacity, FlatList } from 'react-native';
-import { TrendingUp, Brain, Calendar, Plus, ChevronRight, AlertTriangle, Leaf } from 'lucide-react-native';
+import { TrendingUp, Brain, Calendar, Plus, Leaf } from 'lucide-react-native';
 import { usePlantsStore } from '@/src/stores/plantsStore';
 import { useAlertsStore } from '@/src/stores/alertsStore';
+import { useScansStore } from '@/src/stores/scansStore';
+import { useCareScheduleStore } from '@/src/stores/careScheduleStore';
 import { useUserStore } from '@/src/stores/userStore';
 import { ScreenContainer, Card } from '@/src/shared/components';
 import { PlantCard } from '@/src/features/plants/components/PlantCard';
@@ -31,10 +33,13 @@ export function HomeScreen({
 }: HomeScreenProps) {
   const { colors, shadows } = useTheme();
   const plants = usePlantsStore((state) => state.plants);
-  const alerts = useAlertsStore((state) => state.alerts);
+  const loadPlants = usePlantsStore((state) => state.loadPlants);
+  const loadScans = useScansStore((state) => state.loadScans);
+  const loadAlerts = useAlertsStore((state) => state.loadAlerts);
+  const loadTasks = useCareScheduleStore((state) => state.loadTasks);
   const user = useUserStore((state) => state.user);
+  const [isRefreshing, setIsRefreshing] = useState(false);
 
-  const urgentAlerts = alerts.filter((a) => a.priority === 'urgent' || a.priority === 'high');
   const healthyCount = plants.filter((p) => p.healthScore >= 80).length;
   const needsCareCount = plants.filter((p) => p.healthScore < 80).length;
 
@@ -51,8 +56,18 @@ export function HomeScreen({
     { key: 'add', label: 'Add Plant', Icon: Plus, onPress: onAddPlant },
   ];
 
+  const handleRefresh = useCallback(async () => {
+    setIsRefreshing(true);
+    try {
+      await loadPlants();
+      await Promise.all([loadScans(), loadAlerts(), loadTasks()]);
+    } finally {
+      setIsRefreshing(false);
+    }
+  }, [loadAlerts, loadPlants, loadScans, loadTasks]);
+
   return (
-    <ScreenContainer scrollable>
+    <ScreenContainer scrollable refreshing={isRefreshing} onRefresh={handleRefresh}>
       {/* Header Card */}
       <Card>
         <View style={styles.headerContent}>
@@ -71,27 +86,6 @@ export function HomeScreen({
         </View>
       </Card>
 
-      {/* Urgent Alerts */}
-      {urgentAlerts.length > 0 && (
-        <TouchableOpacity
-          style={[styles.alertBanner, { backgroundColor: colors.errorLight }]}
-          onPress={onViewAlerts}
-          activeOpacity={0.8}
-        >
-          <View style={styles.alertContent}>
-            <AlertTriangle size={18} color={colors.error} />
-            <View style={styles.alertTextContainer}>
-              <Text style={[styles.alertTitle, { color: colors.errorDark }]}>
-                {urgentAlerts.length} Urgent Alert{urgentAlerts.length !== 1 ? 's' : ''}
-              </Text>
-              <Text style={[styles.alertMessage, { color: colors.error }]} numberOfLines={1}>
-                {urgentAlerts[0]?.title}
-              </Text>
-            </View>
-          </View>
-          <ChevronRight size={18} color={colors.error} />
-        </TouchableOpacity>
-      )}
 
       {/* Quick Actions */}
       <View style={styles.quickActions}>
@@ -184,31 +178,6 @@ const styles = StyleSheet.create({
   date: {
     ...typography.caption,
     marginTop: spacing.xs,
-  },
-  alertBanner: {
-    borderRadius: borderRadius.md,
-    padding: spacing.md,
-    marginBottom: spacing.lg,
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-  },
-  alertContent: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    flex: 1,
-    gap: spacing.sm,
-  },
-  alertTextContainer: {
-    flex: 1,
-  },
-  alertTitle: {
-    ...typography.bodyMedium,
-    fontWeight: '700',
-  },
-  alertMessage: {
-    ...typography.small,
-    marginTop: 2,
   },
   quickActions: {
     flexDirection: 'row',

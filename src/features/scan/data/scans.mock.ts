@@ -9,6 +9,7 @@ export interface ScanResult {
   disease?: string;
   confidence: number;
   severity: 'healthy' | 'mild' | 'moderate' | 'severe';
+  severity_label?: string;
   health_score?: number;
   affectedAreas: string;
   treatmentSteps: string[];

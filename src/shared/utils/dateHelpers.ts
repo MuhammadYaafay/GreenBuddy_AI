@@ -1,5 +1,5 @@
 export function formatDate(dateString: string): string {
-  const date = new Date(dateString);
+  const date = parseBackendDate(dateString);
   return date.toLocaleDateString('en-US', {
     year: 'numeric',
     month: 'short',
@@ -8,7 +8,7 @@ export function formatDate(dateString: string): string {
 }
 
 export function formatTime(dateString: string): string {
-  const date = new Date(dateString);
+  const date = parseBackendDate(dateString);
   return date.toLocaleTimeString('en-US', {
     hour: '2-digit',
     minute: '2-digit',
@@ -16,7 +16,7 @@ export function formatTime(dateString: string): string {
 }
 
 export function getRelativeTime(dateString: string): string {
-  const date = new Date(dateString);
+  const date = parseBackendDate(dateString);
   const now = new Date();
   const diffMs = now.getTime() - date.getTime();
   const diffMins = Math.floor(diffMs / 60000);
@@ -32,7 +32,7 @@ export function getRelativeTime(dateString: string): string {
 }
 
 export function getDaysUntil(dateString: string): number {
-  const date = new Date(dateString);
+  const date = parseBackendDate(dateString);
   const today = new Date();
   today.setHours(0, 0, 0, 0);
   date.setHours(0, 0, 0, 0);
@@ -43,4 +43,17 @@ export function getDaysUntil(dateString: string): number {
 
 export function formatDateTime(dateString: string): string {
   return `${formatDate(dateString)} at ${formatTime(dateString)}`;
+}
+
+export function parseBackendDate(dateString: string): Date {
+  if (!dateString) return new Date();
+
+  // Backend often sends UTC datetime without timezone suffix (e.g. 2026-04-14T10:30:00.123456).
+  // Append 'Z' so JS parses it as UTC instead of local time.
+  const hasTimezone = /[zZ]|[+-]\d{2}:?\d{2}$/.test(dateString);
+  if (dateString.includes('T') && !hasTimezone) {
+    return new Date(`${dateString}Z`);
+  }
+
+  return new Date(dateString);
 }

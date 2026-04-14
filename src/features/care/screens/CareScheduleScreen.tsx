@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { View, StyleSheet, Text, FlatList, TouchableOpacity } from 'react-native';
 import { Check } from 'lucide-react-native';
+import { useFocusEffect } from '@react-navigation/native';
 import { useCareScheduleStore } from '@/src/stores/careScheduleStore';
 import { ScreenContainer, AppHeader } from '@/src/shared/components';
 import { useTheme } from '@/src/shared/theme/ThemeContext';
@@ -22,6 +23,12 @@ export function CareScheduleScreen({ onBack }: CareScheduleScreenProps) {
   useEffect(() => {
     loadTasks();
   }, [loadTasks]);
+
+  useFocusEffect(
+    React.useCallback(() => {
+      loadTasks();
+    }, [loadTasks])
+  );
 
   const today = new Date().toISOString().split('T')[0];
 

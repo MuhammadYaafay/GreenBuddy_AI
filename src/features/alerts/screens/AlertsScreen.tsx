@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { View, StyleSheet, FlatList, TouchableOpacity, Text } from 'react-native';
+import { useFocusEffect } from '@react-navigation/native';
 import { useAlertsStore } from '@/src/stores/alertsStore';
 import { ScreenContainer, AppHeader } from '@/src/shared/components';
 import { AlertCard } from '../components/AlertCard';
@@ -23,6 +24,12 @@ export function AlertsScreen({ onBack }: AlertsScreenProps) {
   useEffect(() => {
     loadAlerts();
   }, [loadAlerts]);
+
+  useFocusEffect(
+    React.useCallback(() => {
+      loadAlerts();
+    }, [loadAlerts])
+  );
 
   const filteredAlerts = alerts.filter((alert) => {
     if (filter === 'tasks') return alert.type === 'water' || alert.type === 'fertilize';

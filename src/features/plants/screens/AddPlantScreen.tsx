@@ -24,6 +24,9 @@ export function AddPlantScreen({ onSuccess, onCancel }: AddPlantScreenProps) {
   const [name, setName] = useState('');
   const [type, setType] = useState<PlantType>('Flowering');
   const [location, setLocation] = useState<Location>('Indoor');
+  const [sunlight, setSunlight] = useState('');
+  const [wateringFrequency, setWateringFrequency] = useState('');
+  const [fertilizeFrequency, setFertilizeFrequency] = useState('');
   const [notes, setNotes] = useState('');
   const [selectedImage, setSelectedImage] = useState<string | null>(null);
   const [errors, setErrors] = useState<Record<string, string>>({});
@@ -62,6 +65,9 @@ export function AddPlantScreen({ onSuccess, onCancel }: AddPlantScreenProps) {
   const handleAddPlant = async () => {
     const newErrors: Record<string, string> = {};
     if (!validatePlantName(name)) newErrors.name = 'Plant name must be at least 2 characters';
+    if (!sunlight.trim()) newErrors.sunlight = 'Sunlight requirement is required';
+    if (!wateringFrequency.trim()) newErrors.wateringFrequency = 'Watering frequency is required';
+    if (!fertilizeFrequency.trim()) newErrors.fertilizeFrequency = 'Fertilizing frequency is required';
 
     if (Object.keys(newErrors).length > 0) {
       setErrors(newErrors);
@@ -70,22 +76,15 @@ export function AddPlantScreen({ onSuccess, onCancel }: AddPlantScreenProps) {
 
     setIsLoading(true);
     try {
-      const today = new Date().toISOString().split('T')[0];
       await addPlant({
-        name,
+        name: name.trim(),
         type,
         location,
-        healthScore: 85,
-        image:
-          selectedImage ??
-          'https://images.pexels.com/photos/3621519/pexels-photo-3621519.jpeg?auto=compress&cs=tinysrgb&w=400',
-        lastWatered: today,
-        nextWaterDate: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000).toISOString().split('T')[0],
-        sunlight: 'Bright indirect light',
-        wateringFrequency: 'Every 5-7 days',
-        fertilizeFrequency: 'Monthly',
-        notes: notes || 'New plant added',
-        addedDate: today,
+        image: selectedImage ?? undefined,
+        sunlight: sunlight.trim(),
+        wateringFrequency: wateringFrequency.trim(),
+        fertilizeFrequency: fertilizeFrequency.trim(),
+        notes: notes.trim() || undefined,
       });
       onSuccess();
     } catch (error) {
@@ -202,6 +201,39 @@ export function AddPlantScreen({ onSuccess, onCancel }: AddPlantScreenProps) {
           value={notes}
           onChangeText={setNotes}
           multiline
+        />
+
+        <InputField
+          label="Sunlight"
+          placeholder="e.g., Bright indirect light"
+          value={sunlight}
+          onChangeText={(text) => {
+            setSunlight(text);
+            setErrors((prev) => ({ ...prev, sunlight: '' }));
+          }}
+          error={errors.sunlight}
+        />
+
+        <InputField
+          label="Watering Frequency"
+          placeholder="e.g., Every 5-7 days"
+          value={wateringFrequency}
+          onChangeText={(text) => {
+            setWateringFrequency(text);
+            setErrors((prev) => ({ ...prev, wateringFrequency: '' }));
+          }}
+          error={errors.wateringFrequency}
+        />
+
+        <InputField
+          label="Fertilizing Frequency"
+          placeholder="e.g., Monthly"
+          value={fertilizeFrequency}
+          onChangeText={(text) => {
+            setFertilizeFrequency(text);
+            setErrors((prev) => ({ ...prev, fertilizeFrequency: '' }));
+          }}
+          error={errors.fertilizeFrequency}
         />
 
         <View style={styles.buttonContainer}>

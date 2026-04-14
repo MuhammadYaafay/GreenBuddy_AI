@@ -7,9 +7,10 @@ import { typography } from '@/src/shared/theme/typography';
 interface HealthDialProps {
   score: number;
   size?: number;
+  label?: string;
 }
 
-export function HealthDial({ score, size = 130 }: HealthDialProps) {
+export function HealthDial({ score, size = 130, label }: HealthDialProps) {
   const { colors } = useTheme();
 
   const getColor = (s: number) => {
@@ -26,6 +27,7 @@ export function HealthDial({ score, size = 130 }: HealthDialProps) {
 
   const ringColor = getColor(score);
   const ringSize = size - 16;
+  const innerSize = size - 36;
 
   return (
     <View style={[styles.container, { width: size, height: size }]}>
@@ -52,10 +54,20 @@ export function HealthDial({ score, size = 130 }: HealthDialProps) {
           },
         ]}
       />
-      <View style={[styles.innerCircle, { backgroundColor: colors.surface }]}>
+      <View
+        style={[
+          styles.innerCircle,
+          {
+            width: innerSize,
+            height: innerSize,
+            borderRadius: innerSize / 2,
+            backgroundColor: colors.background,
+          },
+        ]}
+      >
         <Text style={[styles.score, { color: colors.text }]}>{score}</Text>
         <Text style={[styles.label, { color: colors.textSecondary }]}>
-          {getLabel(score)}
+          {label || getLabel(score)}
         </Text>
       </View>
     </View>

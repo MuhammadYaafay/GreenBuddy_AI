@@ -1,5 +1,5 @@
 import React from 'react';
-import { ScrollView, StyleSheet, ViewStyle, View } from 'react-native';
+import { ScrollView, StyleSheet, ViewStyle, View, RefreshControl } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useTheme } from '../theme/ThemeContext';
 import { spacing } from '../theme/spacing';
@@ -9,6 +9,8 @@ interface ScreenContainerProps {
   scrollable?: boolean;
   style?: ViewStyle;
   noPadding?: boolean;
+  refreshing?: boolean;
+  onRefresh?: () => void;
 }
 
 export function ScreenContainer({
@@ -16,6 +18,8 @@ export function ScreenContainer({
   scrollable = true,
   style,
   noPadding = false,
+  refreshing = false,
+  onRefresh,
 }: ScreenContainerProps) {
   const { colors } = useTheme();
 
@@ -35,6 +39,9 @@ export function ScreenContainer({
           ]}
           showsVerticalScrollIndicator={false}
           keyboardShouldPersistTaps="handled"
+          refreshControl={
+            onRefresh ? <RefreshControl refreshing={refreshing} onRefresh={onRefresh} /> : undefined
+          }
         >
           {children}
         </ScrollView>

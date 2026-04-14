@@ -1,5 +1,14 @@
-import React, { useState, useRef, useEffect } from 'react';
-import { View, StyleSheet, FlatList, TextInput, TouchableOpacity, Text, KeyboardAvoidingView, Platform } from 'react-native';
+import React, { useState, useRef, useEffect, useCallback, memo } from 'react';
+import {
+  View,
+  StyleSheet,
+  FlatList,
+  TextInput,
+  TouchableOpacity,
+  Text,
+  KeyboardAvoidingView,
+  Platform,
+} from 'react-native';
 import { Send } from 'lucide-react-native';
 import { useChatStore } from '@/src/stores/chatStore';
 import { ScreenContainer, AppHeader } from '@/src/shared/components';
@@ -9,6 +18,39 @@ import { typography } from '@/src/shared/theme/typography';
 import { simulateChatResponse } from '@/src/shared/utils';
 
 import type { Plant } from '@/src/features/plants/data/plants.mock';
+import type { ChatMessage } from '@/src/features/assistant/data/chatMessages.mock';
+
+const ChatMessageRow = memo(function ChatMessageRow({
+  item,
+  colors,
+}: {
+  item: ChatMessage;
+  colors: ReturnType<typeof useTheme>['colors'];
+}) {
+  const isUser = item.sender === 'user';
+
+  return (
+    <View style={[styles.messageContainer, isUser && styles.userMessageContainer]}>
+      <View
+        style={[
+          styles.messageBubble,
+          { backgroundColor: colors.surfaceSecondary },
+          isUser && { backgroundColor: colors.primary },
+        ]}
+      >
+        <Text
+          style={[
+            styles.messageText,
+            { color: colors.text },
+            isUser && { color: colors.textInverse },
+          ]}
+        >
+          {item.message}
+        </Text>
+      </View>
+    </View>
+  );
+});
 
 interface ChatAssistantScreenProps {
   onBack: () => void;
@@ -16,7 +58,7 @@ interface ChatAssistantScreenProps {
 }
 
 export function ChatAssistantScreen({ onBack, selectedPlant }: ChatAssistantScreenProps) {
-  const { colors, shadows } = useTheme();
+  const { colors } = useTheme();
   const messages = useChatStore((state) => state.messages);
   const addMessage = useChatStore((state) => state.addMessage);
   const loadMessages = useChatStore((state) => state.loadMessages);
@@ -25,6 +67,13 @@ export function ChatAssistantScreen({ onBack, selectedPlant }: ChatAssistantScre
   const [input, setInput] = useState('');
   const [isLoading, setIsLoading] = useState(false);
   const listRef = useRef<FlatList>(null);
+
+  const keyExtractor = useCallback((item: ChatMessage) => item.id, []);
+
+  const renderMessage = useCallback(
+    ({ item }: { item: ChatMessage }) => <ChatMessageRow item={item} colors={colors} />,
+    [colors]
+  );
 
   useEffect(() => {
     listRef.current?.scrollToEnd({ animated: true });
@@ -69,83 +118,61 @@ export function ChatAssistantScreen({ onBack, selectedPlant }: ChatAssistantScre
       <AppHeader title={selectedPlant ? `Chat: ${selectedPlant.name}` : 'Plant Assistant'} onBack={onBack} />
       <KeyboardAvoidingView
         style={{ flex: 1 }}
-        behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
-        keyboardVerticalOffset={Platform.OS === 'ios' ? 0 : 0}
+        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+        keyboardVerticalOffset={Platform.OS === 'ios' ? 8 : 0}
       >
+        <View style={styles.messagesWrap}>
+          <FlatList
+            ref={listRef}
+            data={messages}
+            keyExtractor={keyExtractor}
+            renderItem={renderMessage}
+            contentContainerStyle={styles.messagesContent}
+            keyboardDismissMode={Platform.OS === 'ios' ? 'interactive' : 'on-drag'}
+            keyboardShouldPersistTaps="handled"
+            removeClippedSubviews
+            maxToRenderPerBatch={8}
+            windowSize={7}
+            initialNumToRender={10}
+            scrollEnabled
+          />
+        </View>
 
-      <FlatList
-        ref={listRef}
-        data={messages}
-        keyExtractor={(item) => item.id}
-        renderItem={({ item }) => (
-          <View
-            style={[
-              styles.messageContainer,
-              item.sender === 'user' && styles.userMessageContainer,
-            ]}
-          >
-            <View
-              style={[
-                styles.messageBubble,
-                { backgroundColor: colors.surfaceSecondary },
-                item.sender === 'user' && { backgroundColor: colors.primary },
-              ]}
-            >
-              <Text
-                style={[
-                  styles.messageText,
-                  { color: colors.text },
-                  item.sender === 'user' && { color: colors.textInverse },
-                ]}
-              >
-                {item.message}
-              </Text>
-            </View>
+        {isLoading && (
+          <View style={[styles.typingContainer, { backgroundColor: colors.surfaceSecondary }]}>
+            <Text style={[styles.typingText, { color: colors.textSecondary }]}>Assistant is typing...</Text>
           </View>
         )}
-        contentContainerStyle={styles.messagesContent}
-        scrollEnabled={true}
-      />
 
-      {isLoading && (
-        <View style={[styles.typingContainer, { backgroundColor: colors.surfaceSecondary }]}>
-          <Text style={[styles.typingText, { color: colors.textSecondary }]}>
-            Assistant is typing...
-          </Text>
-        </View>
-      )}
+        {!!error && (
+          <View style={[styles.typingContainer, { backgroundColor: colors.errorLight }]}>
+            <Text style={[styles.typingText, { color: colors.error }]}>{error}</Text>
+          </View>
+        )}
 
-      {!!error && (
-        <View style={[styles.typingContainer, { backgroundColor: colors.errorLight }]}> 
-          <Text style={[styles.typingText, { color: colors.error }]}> 
-            {error}
-          </Text>
-        </View>
-      )}
-
-      <View style={[styles.inputContainer, { backgroundColor: colors.surface, borderTopColor: colors.borderLight }]}>
-        <TextInput
-          style={[
-            styles.input,
-            { backgroundColor: colors.surfaceSecondary, color: colors.text },
-          ]}
-          placeholder="Ask about plant care..."
-          value={input}
-          onChangeText={setInput}
-          placeholderTextColor={colors.textTertiary}
-          editable={!isLoading}
-        />
-        <TouchableOpacity
-          style={[
-            styles.sendButton,
-            { backgroundColor: colors.primary },
-            (!input.trim() || isLoading) && styles.sendButtonDisabled,
-          ]}
-          onPress={handleSend}
-          disabled={!input.trim() || isLoading}
-        >
-          <Send size={18} color={colors.textInverse} />
-        </TouchableOpacity>
+        <View style={[styles.inputContainer, { backgroundColor: colors.surface, borderTopColor: colors.borderLight }]}>
+          <TextInput
+            style={[
+              styles.input,
+              { backgroundColor: colors.surfaceSecondary, color: colors.text },
+            ]}
+            placeholder="Ask about plant care..."
+            value={input}
+            onChangeText={setInput}
+            placeholderTextColor={colors.textTertiary}
+            editable={!isLoading}
+          />
+          <TouchableOpacity
+            style={[
+              styles.sendButton,
+              { backgroundColor: colors.primary },
+              (!input.trim() || isLoading) && styles.sendButtonDisabled,
+            ]}
+            onPress={handleSend}
+            disabled={!input.trim() || isLoading}
+          >
+            <Send size={18} color={colors.textInverse} />
+          </TouchableOpacity>
         </View>
       </KeyboardAvoidingView>
     </ScreenContainer>
@@ -156,6 +183,10 @@ const styles = StyleSheet.create({
   messagesContent: {
     paddingHorizontal: spacing.lg,
     paddingVertical: spacing.md,
+    paddingBottom: spacing.sm,
+  },
+  messagesWrap: {
+    flex: 1,
   },
   messageContainer: {
     marginBottom: spacing.md,

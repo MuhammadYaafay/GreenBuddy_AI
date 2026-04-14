@@ -16,6 +16,7 @@ import { AppHeader, PrimaryButton } from '@/src/shared/components';
 import { useTheme } from '@/src/shared/theme/ThemeContext';
 import { spacing, borderRadius } from '@/src/shared/theme/spacing';
 import { typography } from '@/src/shared/theme/typography';
+import { parseBackendDate } from '@/src/shared/utils/dateHelpers';
 import { useScansStore } from '@/src/stores/scansStore';
 import type { Plant } from '@/src/features/plants/data/plants.mock';
 import type { ScanResult } from '@/src/features/scan/data/scans.mock';
@@ -29,7 +30,7 @@ interface CameraScanScreenProps {
 }
 
 function formatScanDate(timestamp: string): string {
-  const date = new Date(timestamp);
+  const date = parseBackendDate(timestamp);
   const now = new Date();
   const diffMs = now.getTime() - date.getTime();
   const diffDays = Math.floor(diffMs / (1000 * 60 * 60 * 24));
@@ -62,7 +63,7 @@ export function CameraScanScreen({
   const plantScans = selectedPlant
     ? scans
         .filter((s) => s.plantId === selectedPlant.id)
-        .sort((a, b) => new Date(b.timestamp).getTime() - new Date(a.timestamp).getTime())
+        .sort((a, b) => parseBackendDate(b.timestamp).getTime() - parseBackendDate(a.timestamp).getTime())
     : [];
 
   const tips = [

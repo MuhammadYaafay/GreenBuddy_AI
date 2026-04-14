@@ -26,8 +26,19 @@ import type {
   AiScanResponseDto,
 } from './types';
 
-const defaultPlantImage =
-  'https://images.pexels.com/photos/3621519/pexels-photo-3621519.jpeg?auto=compress&cs=tinysrgb&w=400';
+const defaultPlantImage = '';
+
+export interface CreatePlantInput {
+  name: string;
+  type: Plant['type'];
+  location: Plant['location'];
+  age_months?: number | null;
+  image?: string;
+  sunlight: string;
+  wateringFrequency: string;
+  fertilizeFrequency: string;
+  notes?: string;
+}
 
 function isValidImageUri(value: unknown): value is string {
   if (typeof value !== 'string') return false;
@@ -79,6 +90,23 @@ function toSeverity(value: string): ScanResult['severity'] {
   return 'severe';
 }
 
+function toSeverityLabel(rawValue: string | undefined, mappedSeverity: ScanResult['severity']): string {
+  const normalized = (rawValue || '').trim().toLowerCase();
+  if (normalized === 'low') return 'Low';
+  if (normalized === 'medium') return 'Medium';
+  if (normalized === 'high') return 'High';
+  if (normalized === 'critical') return 'Critical';
+  if (normalized === 'healthy') return 'Healthy';
+  if (normalized === 'mild') return 'Mild';
+  if (normalized === 'moderate') return 'Moderate';
+  if (normalized === 'severe') return 'Severe';
+
+  if (mappedSeverity === 'healthy') return 'Healthy';
+  if (mappedSeverity === 'mild') return 'Low';
+  if (mappedSeverity === 'moderate') return 'Medium';
+  return 'High';
+}
+
 function deriveDurationFromSeverity(severity: ScanResult['severity']): string {
   switch (severity) {
     case 'healthy':
@@ -98,14 +126,19 @@ function normalizeConfidence(value: number): number {
 
 export function mapPlantDto(plant: PlantDto): Plant {
   const today = new Date().toISOString().split('T')[0];
-  const rawHealthScore = typeof plant.health_score === 'number' ? plant.health_score : 0.75;
+  const rawHealthScore =
+    typeof plant.health_score === 'number'
+      ? plant.health_score
+      : typeof plant.healthScore === 'number'
+        ? plant.healthScore / 100
+        : 0;
   const computedHealth = Math.round((rawHealthScore <= 1 ? rawHealthScore : rawHealthScore / 100) * 100);
   const resolvedId = String(plant._id ?? plant.id ?? '');
   return {
     id: resolvedId,
     _id: resolvedId,
     user_id: plant.user_id,
-    name: normalizeTextValue(plant.name, 'My Plant'),
+    name: normalizeTextValue(plant.name, ''),
     type: toPlantType(plant.type),
     location: toLocation(plant.location),
     age_months: plant.age_months ?? null,
@@ -114,9 +147,9 @@ export function mapPlantDto(plant: PlantDto): Plant {
     image: normalizeImageUri(plant.image, defaultPlantImage),
     lastWatered: normalizeDateValue(plant.lastWatered, today),
     nextWaterDate: normalizeDateValue(plant.nextWaterDate, today),
-    sunlight: normalizeTextValue(plant.sunlight, 'Bright indirect light'),
-    wateringFrequency: normalizeTextValue(plant.wateringFrequency, 'Every 5-7 days'),
-    fertilizeFrequency: normalizeTextValue(plant.fertilizeFrequency, 'Monthly'),
+    sunlight: normalizeTextValue(plant.sunlight, ''),
+    wateringFrequency: normalizeTextValue(plant.wateringFrequency, ''),
+    fertilizeFrequency: normalizeTextValue(plant.fertilizeFrequency, ''),
     notes: normalizeTextValue(plant.notes, ''),
     addedDate: normalizeDateValue(plant.addedDate, today),
     created_at: typeof plant.created_at === 'string' ? plant.created_at : undefined,
@@ -191,9 +224,10 @@ function mapScanFromAiReport(
     disease: report.summary,
     confidence: normalizeConfidence(report.health_score),
     severity,
+    severity_label: toSeverityLabel(undefined, severity),
     health_score: normalizedHealthScore,
     affectedAreas: report.affected_areas.join(', ') || 'No affected area details provided.',
-    treatmentSteps: treatmentSteps.length ? treatmentSteps : ['Follow AI-recommended care steps.'],
+    treatmentSteps,
     treatmentDuration: deriveDurationFromSeverity(severity),
     full_report_json: fullReport,
     scan_summary: scanSummary,
@@ -216,6 +250,7 @@ function mapScanHistoryItemDto(
 ): ScanResult {
   const plant = plantLookup.get(scan.plant_id);
   const severity = toSeverity(scan.severity);
+  const severityLabel = toSeverityLabel(scan.severity, severity);
   const fullReport = scan.full_report_json ?? {};
   const report = (fullReport.report as Record<string, unknown>) ?? fullReport;
 
@@ -267,9 +302,10 @@ function mapScanHistoryItemDto(
     disease: scan.disease || 'Plant Scan Result',
     confidence: normalizeConfidence(scan.confidence),
     severity,
+    severity_label: severityLabel,
     health_score: scan.health_score,
     affectedAreas: affectedAreas || 'No affected area details provided.',
-    treatmentSteps: treatmentSteps.length ? treatmentSteps : ['Follow standard care recommendations.'],
+    treatmentSteps,
     treatmentDuration: deriveDurationFromSeverity(severity),
     full_report_json: fullReport,
     confidence_breakdown: confidenceBreakdown,
@@ -317,12 +353,12 @@ export const greenBuddyApi = {
     return response.plants.map(mapPlantDto);
   },
 
-  async createPlant(plant: Omit<Plant, 'id'>) {
+  async createPlant(plant: CreatePlantInput) {
     const response = await api.post<PlantDto>('/plants', {
       name: plant.name,
       type: plant.type,
       location: plant.location,
-      age_months: null,
+      age_months: plant.age_months ?? null,
       image: plant.image,
       sunlight: plant.sunlight,
       wateringFrequency: plant.wateringFrequency,

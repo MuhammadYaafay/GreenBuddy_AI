@@ -1,6 +1,5 @@
 import { create } from 'zustand';
 import type { Alert } from '@/src/features/alerts/data/alerts.mock';
-import { alertsData } from '@/src/features/alerts/data/alerts.mock';
 import { greenBuddyApi } from '@/src/shared/api/greenBuddyApi';
 
 interface AlertsStore {
@@ -15,7 +14,7 @@ interface AlertsStore {
 }
 
 export const useAlertsStore = create<AlertsStore>((set, get) => ({
-  alerts: alertsData,
+  alerts: [],
   isLoading: false,
   error: null,
 

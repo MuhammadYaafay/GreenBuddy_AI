@@ -33,6 +33,15 @@ export function ScanResultsScreen({ scanId, onBack, onViewTreatment, onAskAI }: 
     severe: colors.error,
   }[scan.severity];
 
+  const recommendedActions = [
+    ...Object.entries(scan.recommended_actions ?? {})
+      .filter(([, value]) => typeof value === 'string' && value.trim().length > 0)
+      .map(([key, value]) => ({
+        label: key.replace(/_/g, ' ').replace(/\b\w/g, (char) => char.toUpperCase()),
+        value,
+      })),
+  ];
+
   return (
     <ScreenContainer scrollable={false}>
       <AppHeader title="Scan Results" onBack={onBack} />
@@ -50,6 +59,9 @@ export function ScanResultsScreen({ scanId, onBack, onViewTreatment, onAskAI }: 
             variant={scan.severity === 'healthy' ? 'success' : scan.severity === 'mild' ? 'warning' : 'error'}
           />
         </View>
+        {scan.scan_summary ? (
+          <Text style={[styles.summary, { color: colors.textSecondary }]}>{scan.scan_summary}</Text>
+        ) : null}
       </Card>
 
       <Card>
@@ -69,19 +81,23 @@ export function ScanResultsScreen({ scanId, onBack, onViewTreatment, onAskAI }: 
 
       <Card>
         <Text style={[styles.sectionTitle, { color: colors.text }]}>Recommended Actions</Text>
-        <View style={styles.stepsContainer}>
-          {scan.treatmentSteps.slice(0, 3).map((step, index) => (
-            <View key={index} style={styles.step}>
-              <View style={[styles.stepNumber, { backgroundColor: colors.primaryLight }]}>
-                <Text style={[styles.stepNumberText, { color: colors.primary }]}>{index + 1}</Text>
+        {recommendedActions.length > 0 ? (
+          <View style={styles.actionBuckets}>
+            {recommendedActions.map((action) => (
+              <View key={action.label} style={[styles.actionBucket, { backgroundColor: colors.surfaceSecondary }]}> 
+                <Text style={[styles.actionBucketLabel, { color: colors.primary }]}>{action.label}</Text>
+                <Text style={[styles.actionBucketText, { color: colors.textSecondary }]}>{action.value}</Text>
               </View>
-              <Text style={[styles.stepText, { color: colors.textSecondary }]}>{step}</Text>
-            </View>
-          ))}
-        </View>
-        <Text style={[styles.duration, { color: colors.textTertiary }]}>
-          Est. Recovery: {scan.treatmentDuration}
-        </Text>
+            ))}
+          </View>
+        ) : scan.scan_summary ? (
+          <Text style={[styles.description, { color: colors.textSecondary }]}>{scan.scan_summary}</Text>
+        ) : (
+          <Text style={[styles.description, { color: colors.textSecondary }]}>No structured recommended actions were returned.</Text>
+        )}
+        {scan.next_scan_days != null ? (
+          <Text style={[styles.duration, { color: colors.textTertiary }]}>Suggested re-scan in {scan.next_scan_days} days.</Text>
+        ) : null}
       </Card>
 
       <View style={styles.actions}>
@@ -116,10 +132,16 @@ const styles = StyleSheet.create({
   },
   diagnosis: {
     ...typography.h3,
+    lineHeight: 30,
   },
   plant: {
     ...typography.bodyMedium,
     marginTop: spacing.xs,
+  },
+  summary: {
+    ...typography.body,
+    marginTop: spacing.md,
+    lineHeight: 23,
   },
   confidenceHeader: {
     flexDirection: 'row',
@@ -150,33 +172,30 @@ const styles = StyleSheet.create({
     ...typography.body,
     lineHeight: 24,
   },
-  stepsContainer: {
-    gap: spacing.md,
+  actionBuckets: {
+    gap: spacing.sm,
     marginBottom: spacing.md,
   },
-  step: {
-    flexDirection: 'row',
-    gap: spacing.md,
-    alignItems: 'flex-start',
+  actionBucket: {
+    borderRadius: borderRadius.md,
+    paddingHorizontal: spacing.md,
+    paddingVertical: spacing.sm + 2,
+    gap: spacing.xs,
   },
-  stepNumber: {
-    width: 28,
-    height: 28,
-    borderRadius: 14,
-    justifyContent: 'center',
-    alignItems: 'center',
+  actionBucketLabel: {
+    ...typography.caption,
+    fontWeight: '700',
+    textTransform: 'uppercase',
+    letterSpacing: 0.4,
   },
-  stepNumberText: {
-    ...typography.smallBold,
-  },
-  stepText: {
-    ...typography.body,
-    flex: 1,
-    lineHeight: 22,
+  actionBucketText: {
+    ...typography.bodyMedium,
+    lineHeight: 21,
   },
   duration: {
     ...typography.small,
     fontStyle: 'italic',
+    marginTop: spacing.sm,
   },
   notFound: {
     ...typography.body,

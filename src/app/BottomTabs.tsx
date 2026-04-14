@@ -31,6 +31,8 @@ import { PlantSelectForChatScreen } from '@/src/features/assistant/screens/Plant
 import { PlantSelectForAnalyticsScreen } from '@/src/features/plants/screens/PlantSelectForAnalyticsScreen';
 import { RecommendationsScreen } from '@/src/features/care/screens/RecommendationsScreen';
 import { CareScheduleScreen } from '@/src/features/care/screens/CareScheduleScreen';
+import { useAlertsStore } from '@/src/stores/alertsStore';
+import { useToastStore } from '@/src/stores/toastStore';
 
 const Tab = createBottomTabNavigator();
 const HomeStackNav = createNativeStackNavigator();
@@ -97,6 +99,10 @@ function HomeStack({ resetKey }: { resetKey: number }) {
             }}
             onAnalytics={() => props.navigation.navigate('Analytics', { plantId: props.route.params.plantId, origin: 'details' })}
             onViewScanHistory={() => props.navigation.navigate('History', { plantId: props.route.params.plantId })}
+            onDeletePlant={async (id) => {
+              await usePlantsStore.getState().deletePlant(id);
+              props.navigation.goBack();
+            }}
           />
         )}
       </HomeStackNav.Screen>
@@ -134,7 +140,7 @@ function HomeStack({ resetKey }: { resetKey: number }) {
           <ScanResultsScreen
             scanId={props.route.params.scanId}
             onBack={() => props.navigation.goBack()}
-            onViewTreatment={() => props.navigation.navigate('Treatment')}
+            onViewTreatment={(scanId) => props.navigation.navigate('Treatment', { scanId })}
             onAskAI={() => {
               const plant = plants.find((p: Plant) => p.id === props.route.params.plantId);
               props.navigation.navigate('Chat', { selectedChatPlant: plant, origin: 'details' });
@@ -144,8 +150,9 @@ function HomeStack({ resetKey }: { resetKey: number }) {
       </HomeStackNav.Screen>
 
       <HomeStackNav.Screen name="Treatment">
-        {(props) => (
+        {(props: any) => (
           <RecommendationsScreen
+            scanId={props.route.params?.scanId}
             onBack={() => props.navigation.goBack()}
             onAddToSchedule={() => props.navigation.navigate('Schedule')}
           />
@@ -181,7 +188,7 @@ function HomeStack({ resetKey }: { resetKey: number }) {
           <ProcessingScanScreen
             selectedPlant={props.route.params?.selectedPlant}
             imageData={props.route.params?.imageData}
-            onComplete={(scanId) => props.navigation.navigate('ScanResults', { scanId })}
+            onComplete={(scanId) => props.navigation.replace('ScanResults', { scanId })}
             onError={(message) =>
               props.navigation.navigate('Error', {
                 message,
@@ -290,6 +297,10 @@ function PlantsStack({ resetKey }: { resetKey: number }) {
             }}
             onViewScanHistory={() => props.navigation.navigate('History', { plantId: props.route.params.plantId })}
             onAnalytics={() => props.navigation.navigate('Analytics', { plantId: props.route.params.plantId })}
+            onDeletePlant={async (id) => {
+              await usePlantsStore.getState().deletePlant(id);
+              props.navigation.goBack();
+            }}
           />
         )}
       </PlantsStackNav.Screen>
@@ -327,7 +338,7 @@ function PlantsStack({ resetKey }: { resetKey: number }) {
           <ScanResultsScreen
             scanId={props.route.params.scanId}
             onBack={() => props.navigation.goBack()}
-            onViewTreatment={() => props.navigation.navigate('Treatment')}
+            onViewTreatment={(scanId) => props.navigation.navigate('Treatment', { scanId })}
             onAskAI={() => {
               const plant = plants.find((p: Plant) => p.id === props.route.params.plantId);
               props.navigation.navigate('Chat', { selectedChatPlant: plant });
@@ -337,12 +348,17 @@ function PlantsStack({ resetKey }: { resetKey: number }) {
       </PlantsStackNav.Screen>
 
       <PlantsStackNav.Screen name="Treatment">
-        {(props) => (
+        {(props: any) => (
           <RecommendationsScreen
+            scanId={props.route.params?.scanId}
             onBack={() => props.navigation.goBack()}
-            onAddToSchedule={() => (navigation as any).navigate('ScheduleTab')}
+            onAddToSchedule={() => props.navigation.navigate('Schedule')}
           />
         )}
+      </PlantsStackNav.Screen>
+
+      <PlantsStackNav.Screen name="Schedule">
+        {(props) => <CareScheduleScreen onBack={() => props.navigation.goBack()} />}
       </PlantsStackNav.Screen>
 
       <PlantsStackNav.Screen name="Scan">
@@ -374,7 +390,7 @@ function PlantsStack({ resetKey }: { resetKey: number }) {
           <ProcessingScanScreen
             selectedPlant={props.route.params?.selectedPlant}
             imageData={props.route.params?.imageData}
-            onComplete={(scanId) => props.navigation.navigate('ScanResults', { scanId })}
+            onComplete={(scanId) => props.navigation.replace('ScanResults', { scanId })}
             onError={(message) =>
               props.navigation.navigate('Error', {
                 message,
@@ -466,7 +482,7 @@ function ScanStack({ resetKey }: { resetKey: number }) {
           <ProcessingScanScreen
             selectedPlant={props.route.params?.selectedPlant}
             imageData={props.route.params?.imageData}
-            onComplete={(scanId) => props.navigation.navigate('Results', { scanId, selectedPlant: props.route.params?.selectedPlant })}
+            onComplete={(scanId) => props.navigation.replace('Results', { scanId, selectedPlant: props.route.params?.selectedPlant })}
             onError={(message) =>
               props.navigation.navigate('Error', {
                 message,
@@ -483,19 +499,24 @@ function ScanStack({ resetKey }: { resetKey: number }) {
           <ScanResultsScreen
             scanId={props.route.params.scanId}
             onBack={() => props.navigation.goBack()}
-            onViewTreatment={() => props.navigation.navigate('Recommendations')}
+            onViewTreatment={(scanId) => props.navigation.navigate('Recommendations', { scanId })}
             onAskAI={() => props.navigation.navigate('Chat', { selectedPlant: props.route.params?.selectedPlant })}
           />
         )}
       </ScanStackNav.Screen>
 
       <ScanStackNav.Screen name="Recommendations">
-        {(props) => (
+        {(props: any) => (
           <RecommendationsScreen
+            scanId={props.route.params?.scanId}
             onBack={() => props.navigation.goBack()}
-            onAddToSchedule={() => (navigation as any).navigate('ScheduleTab')}
+            onAddToSchedule={() => props.navigation.navigate('Schedule')}
           />
         )}
+      </ScanStackNav.Screen>
+
+      <ScanStackNav.Screen name="Schedule">
+        {(props) => <CareScheduleScreen onBack={() => props.navigation.goBack()} />}
       </ScanStackNav.Screen>
 
       <ScanStackNav.Screen name="Explain">
@@ -764,45 +785,64 @@ interface BottomTabsProps {
 
 export function BottomTabs({ onLogout = () => {} }: BottomTabsProps) {
   const { colors, shadows } = useTheme();
+  const alerts = useAlertsStore((state) => state.alerts);
+  const showToast = useToastStore((state) => state.showToast);
+  const lastAlertToastId = useRef<string | null>(null);
   const [homeResetKey, setHomeResetKey] = useState(0);
   const [plantsResetKey, setPlantsResetKey] = useState(0);
   const [scanResetKey, setScanResetKey] = useState(0);
   const [profileResetKey, setProfileResetKey] = useState(0);
 
+  React.useEffect(() => {
+    const nextUnread = alerts.find((alert) => !alert.isRead);
+    if (!nextUnread) return;
+
+    if (lastAlertToastId.current === nextUnread.id) return;
+
+    lastAlertToastId.current = nextUnread.id;
+    showToast({
+      message: `${nextUnread.title}: ${nextUnread.description}`,
+      kind: nextUnread.priority === 'urgent' || nextUnread.priority === 'high' ? 'error' : 'info',
+      durationMs: 3000,
+    });
+  }, [alerts, showToast]);
+
   return (
-    <Tab.Navigator
-      screenOptions={{
-        headerShown: false,
-        tabBarActiveTintColor: colors.tabBarActive,
-        tabBarInactiveTintColor: colors.tabBarInactive,
-        animation: 'fade',
-        animationConfig: {
-          fade: {
-            config: {
-              duration: 400,
+    <View style={styles.tabsRoot}>
+      <Tab.Navigator
+        screenOptions={{
+          headerShown: false,
+          tabBarActiveTintColor: colors.tabBarActive,
+          tabBarInactiveTintColor: colors.tabBarInactive,
+          tabBarHideOnKeyboard: true,
+          animation: 'fade',
+          animationConfig: {
+            fade: {
+              config: {
+                duration: 400,
+              },
             },
           },
-        },
-        tabBarStyle: {
-          backgroundColor: colors.tabBar,
-          borderTopWidth: 0,
-          paddingBottom: Platform.OS === 'ios' ? spacing.lg : spacing.sm,
-          paddingTop: spacing.sm,
-          height: Platform.OS === 'ios' ? 88 : 64,
-          elevation: 20,
-          shadowColor: colors.shadow,
-          shadowOffset: { width: 0, height: -4 },
-          shadowOpacity: 0.08,
-          shadowRadius: 12,
-        },
-        tabBarLabelStyle: {
-          fontFamily: 'Inter_600SemiBold',
-          fontSize: 11,
-          letterSpacing: 0.3,
-          marginTop: 2,
-        },
-      }}
-    >
+          tabBarStyle: {
+            backgroundColor: colors.tabBar,
+            borderTopWidth: 0,
+            paddingBottom: Platform.OS === 'ios' ? spacing.lg : spacing.sm,
+            paddingTop: spacing.sm,
+            height: Platform.OS === 'ios' ? 88 : 64,
+            elevation: 20,
+            shadowColor: colors.shadow,
+            shadowOffset: { width: 0, height: -4 },
+            shadowOpacity: 0.08,
+            shadowRadius: 12,
+          },
+          tabBarLabelStyle: {
+            fontFamily: 'Inter_600SemiBold',
+            fontSize: 11,
+            letterSpacing: 0.3,
+            marginTop: 2,
+          },
+        }}
+      >
       <Tab.Screen
         name="HomeTab"
         options={{
@@ -877,11 +917,15 @@ export function BottomTabs({ onLogout = () => {} }: BottomTabsProps) {
       >
         {() => <ProfileStack onLogout={onLogout} resetKey={profileResetKey} />}
       </Tab.Screen>
-    </Tab.Navigator>
+      </Tab.Navigator>
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
+  tabsRoot: {
+    flex: 1,
+  },
   iconContainer: {
     position: 'relative',
     justifyContent: 'center',

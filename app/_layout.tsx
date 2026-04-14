@@ -2,6 +2,7 @@ import { StatusBar } from 'expo-status-bar';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { RootStack } from '@/src/app/RootStack';
 import { ThemeProvider, useTheme } from '@/src/shared/theme';
+import { TopToast } from '@/src/shared/components/TopToast';
 import {
   useFonts,
   Inter_400Regular,
@@ -16,6 +17,7 @@ function AppContent() {
   return (
     <>
       <RootStack />
+      <TopToast />
       <StatusBar style={isDark ? 'light' : 'dark'} />
     </>
   );

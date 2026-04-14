@@ -6,7 +6,7 @@ import { ScreenContainer, AppHeader } from '@/src/shared/components';
 import { useTheme } from '@/src/shared/theme/ThemeContext';
 import { spacing, borderRadius } from '@/src/shared/theme/spacing';
 import { typography } from '@/src/shared/theme/typography';
-import { scansData } from '@/src/features/scan/data/scans.mock';
+import { parseBackendDate } from '@/src/shared/utils/dateHelpers';
 
 interface PlantScanHistoryScreenProps {
   plantId: string;
@@ -28,14 +28,12 @@ export function PlantScanHistoryScreen({
 }: PlantScanHistoryScreenProps) {
   const { colors, shadows } = useTheme();
   
-  // Get scans from store or fallback to mock data
-  const storeScans = useScansStore((state) =>
+  const scans = useScansStore((state) =>
     state.scans.filter((scan) => scan.plantId === plantId)
   );
-  const scans = storeScans.length > 0 ? storeScans : scansData.filter((scan) => scan.plantId === plantId);
 
   const formatScanDate = (dateStr: string) => {
-    const date = new Date(dateStr);
+    const date = parseBackendDate(dateStr);
     return date.toLocaleDateString('en-US', {
       month: 'short',
       day: 'numeric',
@@ -103,7 +101,7 @@ export function PlantScanHistoryScreen({
         </View>
       ) : (
         <FlatList
-          data={scans.sort((a, b) => new Date(b.timestamp).getTime() - new Date(a.timestamp).getTime())}
+          data={scans.sort((a, b) => parseBackendDate(b.timestamp).getTime() - parseBackendDate(a.timestamp).getTime())}
           keyExtractor={(item) => item.id}
           renderItem={renderItem}
           contentContainerStyle={styles.listContent}

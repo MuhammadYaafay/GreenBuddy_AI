@@ -2,13 +2,14 @@ import { create } from 'zustand';
 import type { Plant } from '@/src/features/plants/data/plants.mock';
 import { plantsData } from '@/src/features/plants/data/plants.mock';
 import { greenBuddyApi } from '@/src/shared/api/greenBuddyApi';
+import type { CreatePlantInput } from '@/src/shared/api/greenBuddyApi';
 
 interface PlantsStore {
   plants: Plant[];
   isLoading: boolean;
   error: string | null;
   loadPlants: () => Promise<void>;
-  addPlant: (plant: Omit<Plant, 'id'>) => Promise<void>;
+  addPlant: (plant: CreatePlantInput) => Promise<void>;
   updatePlant: (id: string, plant: Partial<Plant>) => Promise<void>;
   deletePlant: (id: string) => Promise<void>;
   getPlantById: (id: string) => Plant | undefined;

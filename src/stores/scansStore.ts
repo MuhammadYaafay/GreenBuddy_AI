@@ -1,7 +1,7 @@
 import { create } from 'zustand';
 import type { ScanResult } from '@/src/features/scan/data/scans.mock';
-import { scansData } from '@/src/features/scan/data/scans.mock';
 import { greenBuddyApi } from '@/src/shared/api/greenBuddyApi';
+import { parseBackendDate } from '@/src/shared/utils/dateHelpers';
 import { usePlantsStore } from './plantsStore';
 
 interface ScansStore {
@@ -20,7 +20,7 @@ interface ScansStore {
 }
 
 export const useScansStore = create<ScansStore>((set, get) => ({
-  scans: scansData,
+  scans: [],
   isLoading: false,
   error: null,
   pendingScanImage: null,
@@ -57,6 +57,36 @@ export const useScansStore = create<ScansStore>((set, get) => ({
     try {
       const newScan = await greenBuddyApi.runAiScan(plantId, imageBase64OrUrl, plantName, plantImage);
       set((state) => ({ scans: [newScan, ...state.scans], isLoading: false }));
+
+      // Create a health alert from the latest scan so Alerts tab reflects scan outcomes.
+      try {
+        const severityPriority =
+          newScan.severity === 'severe'
+            ? 'urgent'
+            : newScan.severity === 'moderate'
+              ? 'high'
+              : newScan.severity === 'mild'
+                ? 'medium'
+                : 'low';
+
+        const severityLabel = newScan.severity_label || newScan.severity;
+
+        await greenBuddyApi.createAlert({
+          type: 'health',
+          title: `${plantName}: ${newScan.disease || newScan.diagnosis}`,
+          description:
+            newScan.scan_summary ||
+            `Severity ${severityLabel} detected with ${newScan.confidence}% confidence.`,
+          plantName,
+          plantId,
+          priority: severityPriority,
+        });
+      } catch (alertError) {
+        if (__DEV__) {
+          console.log('[scansStore] Failed to create scan alert:', alertError);
+        }
+      }
+
       return newScan;
     } catch (error) {
       set({
@@ -78,7 +108,7 @@ export const useScansStore = create<ScansStore>((set, get) => ({
         const withoutPlantScans = state.scans.filter((scan) => scan.plantId !== plantId);
         return {
           scans: [...plantScans, ...withoutPlantScans].sort(
-            (a, b) => new Date(b.timestamp).getTime() - new Date(a.timestamp).getTime()
+            (a, b) => parseBackendDate(b.timestamp).getTime() - parseBackendDate(a.timestamp).getTime()
           ),
           isLoading: false,
         };

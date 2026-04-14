@@ -36,7 +36,7 @@ export const useChatStore = create<ChatStore>((set) => ({
   sendMessage: async (plantId, message) => {
     set({ isLoading: true, error: null, activePlantId: plantId });
     try {
-      const messages = await greenBuddyApi.sendAiChatMessage(plantId, message);
+      const messages = await greenBuddyApi.sendChatMessage(plantId, message);
       set({ messages, isLoading: false });
     } catch (error) {
       set({

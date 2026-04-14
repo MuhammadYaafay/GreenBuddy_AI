@@ -1,6 +1,5 @@
 import { create } from 'zustand';
 import type { CareTask } from '@/src/features/care/data/careSchedule.mock';
-import { careScheduleData } from '@/src/features/care/data/careSchedule.mock';
 import { greenBuddyApi } from '@/src/shared/api/greenBuddyApi';
 
 interface CareScheduleStore {
@@ -15,7 +14,7 @@ interface CareScheduleStore {
 }
 
 export const useCareScheduleStore = create<CareScheduleStore>((set, get) => ({
-  tasks: careScheduleData,
+  tasks: [],
   isLoading: false,
   error: null,
 

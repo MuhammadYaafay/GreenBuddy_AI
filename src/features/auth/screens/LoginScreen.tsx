@@ -1,12 +1,14 @@
 import React, { useState } from 'react';
 import { View, StyleSheet, Text, TouchableOpacity, Platform } from 'react-native';
-import { Leaf, Mail, Lock, Apple } from 'lucide-react-native';
+import { Leaf, Mail, Lock } from 'lucide-react-native';
+import { FontAwesome5 } from '@expo/vector-icons';
 import { useTheme } from '@/src/shared/theme/ThemeContext';
 import { spacing, borderRadius } from '@/src/shared/theme/spacing';
 import { typography } from '@/src/shared/theme/typography';
 import { InputField, PrimaryButton, ScreenContainer } from '@/src/shared/components';
 import { validateEmail } from '@/src/shared/utils';
 import { useUserStore } from '@/src/stores/userStore';
+import { useToastStore } from '@/src/stores/toastStore';
 
 interface LoginScreenProps {
   onLoginSuccess: () => void;
@@ -21,6 +23,15 @@ export function LoginScreen({ onLoginSuccess, onNavigateToRegister }: LoginScree
   const [isLoading, setIsLoading] = useState(false);
   const login = useUserStore((state) => state.login);
   const authError = useUserStore((state) => state.authError);
+  const showToast = useToastStore((state) => state.showToast);
+
+  const handleSocialPress = (provider: 'apple' | 'google') => {
+    showToast({
+      message: `${provider === 'apple' ? 'Apple' : 'Google'} sign-in is coming soon`,
+      kind: 'info',
+      durationMs: 2200,
+    });
+  };
 
   const handleLogin = async () => {
     const newErrors: typeof errors = {};
@@ -112,14 +123,16 @@ export function LoginScreen({ onLoginSuccess, onNavigateToRegister }: LoginScree
         <View style={styles.socialButtons}>
           <TouchableOpacity
             style={[styles.socialButton, { borderColor: colors.border, backgroundColor: colors.surface }]}
+            onPress={() => handleSocialPress('apple')}
           >
-            <Apple size={20} color={colors.text} strokeWidth={2} />
+            <FontAwesome5 name="apple" brand size={20} color={colors.text} />
             <Text style={[styles.socialButtonText, { color: colors.text }]}>Apple</Text>
           </TouchableOpacity>
           <TouchableOpacity
             style={[styles.socialButton, { borderColor: colors.border, backgroundColor: colors.surface }]}
+            onPress={() => handleSocialPress('google')}
           >
-            <Text style={[styles.googleIcon, { color: colors.text }]}>G</Text>
+            <FontAwesome5 name="google" brand size={18} color="#DB4437" />
             <Text style={[styles.socialButtonText, { color: colors.text }]}>Google</Text>
           </TouchableOpacity>
         </View>
@@ -203,14 +216,6 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     justifyContent: 'center',
     gap: spacing.sm,
-  },
-  socialIcon: {
-    fontSize: 18,
-    fontWeight: '700',
-  },
-  googleIcon: {
-    fontSize: 20,
-    fontWeight: '700',
   },
   socialButtonText: {
     ...typography.bodyMedium,

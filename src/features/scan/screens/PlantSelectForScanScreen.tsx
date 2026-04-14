@@ -14,6 +14,7 @@ import { ScreenContainer, AppHeader, EmptyState } from '@/src/shared/components'
 import { useTheme } from '@/src/shared/theme/ThemeContext';
 import { spacing, borderRadius } from '@/src/shared/theme/spacing';
 import { typography } from '@/src/shared/theme/typography';
+import { parseBackendDate } from '@/src/shared/utils/dateHelpers';
 import type { Plant } from '@/src/features/plants/data/plants.mock';
 
 interface PlantSelectForScanScreenProps {
@@ -21,7 +22,7 @@ interface PlantSelectForScanScreenProps {
 }
 
 function formatScanDate(timestamp: string): string {
-  const date = new Date(timestamp);
+  const date = parseBackendDate(timestamp);
   const now = new Date();
   const diffMs = now.getTime() - date.getTime();
   const diffDays = Math.floor(diffMs / (1000 * 60 * 60 * 24));
@@ -53,7 +54,7 @@ export function PlantSelectForScanScreen({ onSelectPlant }: PlantSelectForScanSc
   const getLastScan = (plantId: string) => {
     return scans
       .filter((s) => s.plantId === plantId)
-      .sort((a, b) => new Date(b.timestamp).getTime() - new Date(a.timestamp).getTime())[0];
+      .sort((a, b) => parseBackendDate(b.timestamp).getTime() - parseBackendDate(a.timestamp).getTime())[0];
   };
 
   const renderItem = ({ item }: { item: Plant }) => {
