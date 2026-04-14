@@ -24,8 +24,10 @@ function normalizeApiBaseUrl(value: string): string {
   return trimmed;
 }
 
+const DEFAULT_API_BASE_URL = 'https://adiljava-greenbuddy-backend.hf.space';
 const rawBaseUrl = process.env.EXPO_PUBLIC_API_BASE_URL ?? '';
-export const API_BASE_URL = normalizeApiBaseUrl(rawBaseUrl);
+const resolvedBaseUrl = normalizeApiBaseUrl(rawBaseUrl);
+export const API_BASE_URL = resolvedBaseUrl || DEFAULT_API_BASE_URL;
 
 let authToken: string | null = null;
 
@@ -69,6 +71,10 @@ function resolveErrorMessage(payload: unknown, fallback: string): string {
 }
 
 export async function apiRequest<T>(path: string, options: RequestOptions = {}): Promise<T> {
+  if (!API_BASE_URL) {
+    throw new ApiError('API base URL is not configured. Please set EXPO_PUBLIC_API_BASE_URL.', 0);
+  }
+
   const method = options.method ?? 'GET';
   const useAuth = options.auth ?? true;
   const headers: Record<string, string> = {

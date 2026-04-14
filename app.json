@@ -12,7 +12,12 @@
       "supportsTablet": true
     },
     "android": {
-      "softwareKeyboardLayoutMode": "resize"
+      "softwareKeyboardLayoutMode": "resize",
+      "permissions": [
+        "android.permission.CAMERA",
+        "android.permission.RECORD_AUDIO"
+      ],
+      "package": "com.adiljava.greenbuddy"
     },
     "web": {
       "bundler": "metro",
@@ -32,6 +37,12 @@
     ],
     "experiments": {
       "typedRoutes": true
+    },
+    "extra": {
+      "router": {},
+      "eas": {
+        "projectId": "ccc84e94-2a49-4f20-9161-73806e9ef025"
+      }
     }
   }
 }
