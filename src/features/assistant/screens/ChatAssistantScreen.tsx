@@ -35,8 +35,11 @@ const ChatMessageRow = memo(function ChatMessageRow({
       <View
         style={[
           styles.messageBubble,
-          { backgroundColor: colors.surfaceSecondary },
-          isUser && { backgroundColor: colors.primary },
+          {
+            backgroundColor: isUser ? colors.primary : colors.surface,
+            borderWidth: isUser ? 0 : 1,
+            borderColor: colors.border,
+          },
         ]}
       >
         <Text

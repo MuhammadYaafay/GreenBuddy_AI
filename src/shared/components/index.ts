@@ -7,3 +7,4 @@ export { Badge } from './Badge';
 export { InputField } from './InputField';
 export { EmptyState } from './EmptyState';
 export { DropdownSelect } from './DropdownSelect';
+export { GoogleLogo } from './GoogleLogo';

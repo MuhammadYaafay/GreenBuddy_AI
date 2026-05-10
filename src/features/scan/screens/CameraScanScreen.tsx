@@ -111,7 +111,8 @@ export function CameraScanScreen({
 
     const result = await ImagePicker.launchImageLibraryAsync({
       mediaTypes: ['images'],
-      allowsEditing: false,
+      allowsEditing: true,
+      aspect: [4, 3],
       quality: 0.95,
       base64: true,
     });

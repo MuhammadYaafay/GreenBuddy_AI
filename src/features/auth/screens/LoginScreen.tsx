@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { View, StyleSheet, Text, TouchableOpacity, Platform } from 'react-native';
 import { Leaf, Mail, Lock } from 'lucide-react-native';
 import { FontAwesome5 } from '@expo/vector-icons';
+import { GoogleLogo } from '@/src/shared/components/GoogleLogo';
 import { useTheme } from '@/src/shared/theme/ThemeContext';
 import { spacing, borderRadius } from '@/src/shared/theme/spacing';
 import { typography } from '@/src/shared/theme/typography';
@@ -143,7 +144,7 @@ export function LoginScreen({ onLoginSuccess, onNavigateToRegister }: LoginScree
             style={[styles.socialButton, { borderColor: colors.border, backgroundColor: colors.surface }]}
             onPress={() => handleSocialPress('google')}
           >
-            <FontAwesome5 name="google" brand size={18} color="#DB4437" />
+            <GoogleLogo size={18} />
             <Text style={[styles.socialButtonText, { color: colors.text }]}>Google</Text>
           </TouchableOpacity>
         </View>

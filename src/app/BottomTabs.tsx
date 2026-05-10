@@ -827,16 +827,8 @@ export function BottomTabs({ onLogout = () => {} }: BottomTabsProps) {
           tabBarActiveTintColor: colors.tabBarActive,
           tabBarInactiveTintColor: colors.tabBarInactive,
           tabBarHideOnKeyboard: true,
-          sceneContainerStyle: { backgroundColor: colors.background },
+          sceneContainerStyle: { backgroundColor: colors.background, flex: 1 },
           detachInactiveScreens: false,
-          animation: 'fade',
-          animationConfig: {
-            fade: {
-              config: {
-                duration: 400,
-              },
-            },
-          },
           tabBarStyle: {
             backgroundColor: colors.tabBar,
             borderTopWidth: 0,
