@@ -820,13 +820,15 @@ export function BottomTabs({ onLogout = () => {} }: BottomTabsProps) {
   }, [alerts, showToast]);
 
   return (
-    <View style={styles.tabsRoot}>
+    <View style={[styles.tabsRoot, { backgroundColor: colors.background }]}>
       <Tab.Navigator
         screenOptions={{
           headerShown: false,
           tabBarActiveTintColor: colors.tabBarActive,
           tabBarInactiveTintColor: colors.tabBarInactive,
           tabBarHideOnKeyboard: true,
+          sceneContainerStyle: { backgroundColor: colors.background },
+          detachInactiveScreens: false,
           animation: 'fade',
           animationConfig: {
             fade: {
@@ -854,6 +856,7 @@ export function BottomTabs({ onLogout = () => {} }: BottomTabsProps) {
             marginTop: 2,
           },
         }}
+        lazy={false}
       >
       <Tab.Screen
         name="HomeTab"

@@ -51,7 +51,6 @@ export function SplashScreen({ onDone }: SplashScreenProps) {
             {
               opacity: fadeAnim,
               transform: [{ scale: scaleAnim }],
-              backgroundColor: 'rgba(255,255,255,0.15)',
             },
           ]}
         >

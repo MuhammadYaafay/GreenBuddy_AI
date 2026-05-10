@@ -1,6 +1,5 @@
 import { create } from 'zustand';
 import type { Plant } from '@/src/features/plants/data/plants.mock';
-import { plantsData } from '@/src/features/plants/data/plants.mock';
 import { greenBuddyApi } from '@/src/shared/api/greenBuddyApi';
 import type { CreatePlantInput } from '@/src/shared/api/greenBuddyApi';
 
@@ -16,7 +15,7 @@ interface PlantsStore {
 }
 
 export const usePlantsStore = create<PlantsStore>((set, get) => ({
-  plants: plantsData,
+  plants: [],
   isLoading: false,
   error: null,
 

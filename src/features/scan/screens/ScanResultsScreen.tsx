@@ -42,6 +42,14 @@ export function ScanResultsScreen({ scanId, onBack, onViewTreatment, onAskAI }: 
       })),
   ];
 
+  const diagnosisTitle = scan.disease && scan.disease !== scan.scan_summary && scan.disease.length < 60
+    ? scan.disease
+    : scan.severity === 'healthy'
+      ? 'Plant Looks Healthy'
+      : scan.severity_label
+        ? `${scan.severity_label} Detected`
+        : `${scan.plantName} — Scan Report`;
+
   return (
     <ScreenContainer scrollable={false}>
       <AppHeader title="Scan Results" onBack={onBack} />
@@ -51,8 +59,12 @@ export function ScanResultsScreen({ scanId, onBack, onViewTreatment, onAskAI }: 
       <Card>
         <View style={styles.diagnosisHeader}>
           <View style={styles.diagnosisContent}>
-            <Text style={[styles.diagnosis, { color: colors.text }]}>{scan.diagnosis}</Text>
-            <Text style={[styles.plant, { color: colors.textSecondary }]}>{scan.plantName}</Text>
+            <Text style={[styles.diagnosis, { color: colors.text }]} numberOfLines={2}>
+              {diagnosisTitle}
+            </Text>
+            <Text style={[styles.plant, { color: colors.textSecondary }]} numberOfLines={1}>
+              {scan.plantName}
+            </Text>
           </View>
           <Badge
             label={scan.severity === 'healthy' ? 'Healthy' : 'Needs Attention'}
@@ -129,6 +141,7 @@ const styles = StyleSheet.create({
   diagnosisContent: {
     flex: 1,
     marginRight: spacing.md,
+    minWidth: 0,
   },
   diagnosis: {
     ...typography.h3,

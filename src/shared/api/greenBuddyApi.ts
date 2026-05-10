@@ -3,7 +3,7 @@ import type { ChatMessage } from '@/src/features/assistant/data/chatMessages.moc
 import type { CareTask } from '@/src/features/care/data/careSchedule.mock';
 import type { Plant } from '@/src/features/plants/data/plants.mock';
 import type { ScanResult } from '@/src/features/scan/data/scans.mock';
-import { api, setAuthToken, API_BASE_URL, getAuthToken } from './client';
+import { api, setAuthToken, API_BASE_URL, getAuthToken, hydrateAuthToken } from './client';
 import type {
   AlertsListDto,
   AlertUnreadCountDto,
@@ -223,7 +223,7 @@ function mapScanFromAiReport(
     timestamp: new Date().toISOString(),
     image: normalizeImageUri(plantImage, defaultPlantImage),
     diagnosis: report.summary,
-    disease: report.summary,
+    disease: report.disease || '',
     confidence: normalizeConfidence(report.health_score),
     severity,
     severity_label: toSeverityLabel(undefined, severity),
@@ -335,18 +335,18 @@ export const greenBuddyApi = {
   // Auth
   async login(email: string, password: string) {
     const response = await api.post<AuthResponseDto>('/auth/login', { email, password }, false);
-    setAuthToken(response.access_token);
+    await setAuthToken(response.access_token);
     return response;
   },
 
   async register(name: string, email: string, password: string) {
     const response = await api.post<AuthResponseDto>('/auth/register', { name, email, password }, false);
-    setAuthToken(response.access_token);
+    await setAuthToken(response.access_token);
     return response;
   },
 
-  logout() {
-    setAuthToken(null);
+  async logout() {
+    await setAuthToken(null);
   },
 
   getMyProfile() {

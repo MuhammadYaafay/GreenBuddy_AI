@@ -19,6 +19,8 @@ export function RootStack() {
   const [appState, setAppState] = useState<'splash' | 'onboarding' | 'auth' | 'app'>('splash');
   const [currentAuthScreen, setCurrentAuthScreen] = useState<'login' | 'register'>('login');
   const isLoggedIn = useUserStore((state) => state.isLoggedIn);
+  const isHydrating = useUserStore((state) => state.isHydrating);
+  const hydrateSession = useUserStore((state) => state.hydrateSession);
   const loadProfile = useUserStore((state) => state.loadProfile);
   const logout = useUserStore((state) => state.logout);
   const loadPlants = usePlantsStore((state) => state.loadPlants);
@@ -26,6 +28,20 @@ export function RootStack() {
   const loadTasks = useCareScheduleStore((state) => state.loadTasks);
   const loadScans = useScansStore((state) => state.loadScans);
   const { colors, isDark } = useTheme();
+
+  // Hydrate session on first mount
+  useEffect(() => {
+    hydrateSession();
+  }, []);
+
+  // Once hydration completes, decide where to navigate
+  useEffect(() => {
+    if (isHydrating) return;
+    if (isLoggedIn) {
+      setAppState('app');
+    }
+    // If not logged in after hydration, splash screen's onDone will transition to auth
+  }, [isHydrating, isLoggedIn]);
   
   const navTheme = {
     ...DefaultTheme,
@@ -41,9 +57,9 @@ export function RootStack() {
     },
   };
 
+  // Load data when user becomes logged in
   useEffect(() => {
-    if (isLoggedIn) {
-      setAppState('app');
+    if (isLoggedIn && appState === 'app') {
       loadProfile();
       loadPlants().then(() => {
         loadScans();
@@ -51,7 +67,7 @@ export function RootStack() {
       loadAlerts();
       loadTasks();
     }
-  }, [isLoggedIn, loadAlerts, loadPlants, loadProfile, loadScans, loadTasks]);
+  }, [isLoggedIn, appState, loadAlerts, loadPlants, loadProfile, loadScans, loadTasks]);
 
   const handleLogout = () => {
     logout();
@@ -75,7 +91,14 @@ export function RootStack() {
           >
             {() => (
               <SplashScreen
-                onDone={() => setAppState('auth')}
+                onDone={() => {
+                  // If hydration already determined user is logged in, app state is already 'app'
+                  if (useUserStore.getState().isLoggedIn) {
+                    setAppState('app');
+                  } else {
+                    setAppState('auth');
+                  }
+                }}
               />
             )}
           </Stack.Screen>

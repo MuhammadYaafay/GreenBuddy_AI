@@ -6,6 +6,7 @@ import {
   Text,
   ScrollView,
   Image,
+  Alert,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Camera, Upload, Sun, Target, RotateCcw, Clock, ChevronRight, ScanLine } from 'lucide-react-native';
@@ -138,7 +139,14 @@ export function CameraScanScreen({
       if (__DEV__) {
         console.log('[CameraScan] Gallery image:', `${imageData.substring(0, 50)}... (${imageData.length} chars)`);
       }
-      onUpload(imageData);
+      Alert.alert(
+        'Use this photo?',
+        'We will analyze this image to generate the scan result.',
+        [
+          { text: 'Cancel', style: 'cancel' },
+          { text: 'Continue', onPress: () => onUpload(imageData) },
+        ]
+      );
     }
   };
 

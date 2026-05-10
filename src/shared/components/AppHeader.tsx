@@ -51,7 +51,12 @@ export function AppHeader({
 
         {/* Center Section */}
         <View style={styles.centerSection}>
-          <Text style={[styles.title, { color: colors.text }]} numberOfLines={1}>
+          <Text
+            style={[styles.title, { color: colors.text }]}
+            numberOfLines={1}
+            adjustsFontSizeToFit
+            minimumFontScale={0.7}
+          >
             {title}
           </Text>
           {subtitle && (
@@ -97,7 +102,12 @@ const styles = StyleSheet.create({
     paddingHorizontal: spacing.sm,
   },
   title: {
-    ...typography.h4,
+    fontSize: 15,
+    fontWeight: '600',
+    lineHeight: 20,
+    flexShrink: 1,
+    flexWrap: 'wrap',
+    textAlign: 'center',
   },
   subtitle: {
     ...typography.caption,

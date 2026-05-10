@@ -3,7 +3,7 @@ import { View, StyleSheet, Text, TouchableOpacity, Image } from 'react-native';
 import * as ImagePicker from 'expo-image-picker';
 import { Camera, MapPin, FileText } from 'lucide-react-native';
 import { usePlantsStore } from '@/src/stores/plantsStore';
-import { ScreenContainer, AppHeader, InputField, PrimaryButton } from '@/src/shared/components';
+import { ScreenContainer, AppHeader, InputField, PrimaryButton, DropdownSelect } from '@/src/shared/components';
 import { useTheme } from '@/src/shared/theme/ThemeContext';
 import { spacing, borderRadius } from '@/src/shared/theme/spacing';
 import { typography } from '@/src/shared/theme/typography';
@@ -18,6 +18,39 @@ type PlantType = 'Succulent' | 'Fern' | 'Flowering' | 'Vegetable' | 'Herb' | 'Tr
 type Location = 'Indoor' | 'Outdoor';
 
 const plantTypes: PlantType[] = ['Succulent', 'Fern', 'Flowering', 'Vegetable', 'Herb', 'Tree'];
+
+const sunlightOptions = [
+  'Full sun (6+ hours)',
+  'Bright indirect light',
+  'Medium indirect light',
+  'Low light',
+  'Partial shade',
+  'Bright direct light',
+  'Low to medium light',
+  'Low to bright light',
+];
+
+const wateringFrequencyOptions = [
+  'Daily',
+  'Every 2-3 days',
+  'Every 3-4 days',
+  'Every 5-7 days',
+  'Weekly',
+  'Every 2 weeks',
+  'Every 2-3 weeks',
+  'Monthly',
+  'Quarterly',
+];
+
+const fertilizeFrequencyOptions = [
+  'Weekly',
+  'Bi-weekly',
+  'Monthly',
+  'Monthly in spring/summer',
+  'Quarterly',
+  'Bi-weekly when growing',
+  'During growing season',
+];
 
 export function AddPlantScreen({ onSuccess, onCancel }: AddPlantScreenProps) {
   const { colors } = useTheme();
@@ -203,34 +236,37 @@ export function AddPlantScreen({ onSuccess, onCancel }: AddPlantScreenProps) {
           multiline
         />
 
-        <InputField
+        <DropdownSelect
           label="Sunlight"
-          placeholder="e.g., Bright indirect light"
+          placeholder="Select sunlight requirement"
           value={sunlight}
-          onChangeText={(text) => {
-            setSunlight(text);
+          options={sunlightOptions}
+          onSelect={(value) => {
+            setSunlight(value);
             setErrors((prev) => ({ ...prev, sunlight: '' }));
           }}
           error={errors.sunlight}
         />
 
-        <InputField
+        <DropdownSelect
           label="Watering Frequency"
-          placeholder="e.g., Every 5-7 days"
+          placeholder="Select watering frequency"
           value={wateringFrequency}
-          onChangeText={(text) => {
-            setWateringFrequency(text);
+          options={wateringFrequencyOptions}
+          onSelect={(value) => {
+            setWateringFrequency(value);
             setErrors((prev) => ({ ...prev, wateringFrequency: '' }));
           }}
           error={errors.wateringFrequency}
         />
 
-        <InputField
+        <DropdownSelect
           label="Fertilizing Frequency"
-          placeholder="e.g., Monthly"
+          placeholder="Select fertilizing frequency"
           value={fertilizeFrequency}
-          onChangeText={(text) => {
-            setFertilizeFrequency(text);
+          options={fertilizeFrequencyOptions}
+          onSelect={(value) => {
+            setFertilizeFrequency(value);
             setErrors((prev) => ({ ...prev, fertilizeFrequency: '' }));
           }}
           error={errors.fertilizeFrequency}

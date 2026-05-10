@@ -1,3 +1,5 @@
+import AsyncStorage from '@react-native-async-storage/async-storage';
+
 export class ApiError extends Error {
   status: number;
   details?: unknown;
@@ -30,12 +32,38 @@ const resolvedBaseUrl = normalizeApiBaseUrl(rawBaseUrl);
 export const API_BASE_URL = resolvedBaseUrl || DEFAULT_API_BASE_URL;
 
 let authToken: string | null = null;
+let authTokenHydrated = false;
 
-export function setAuthToken(token: string | null) {
+const AUTH_TOKEN_KEY = 'greenbuddy_auth_token';
+
+export async function setAuthToken(token: string | null) {
   authToken = token;
+  try {
+    if (token) {
+      await AsyncStorage.setItem(AUTH_TOKEN_KEY, token);
+    } else {
+      await AsyncStorage.removeItem(AUTH_TOKEN_KEY);
+    }
+  } catch {
+    // AsyncStorage write failed – token is still set in memory for this session
+  }
 }
 
 export function getAuthToken() {
+  return authToken;
+}
+
+export async function hydrateAuthToken(): Promise<string | null> {
+  if (authTokenHydrated) return authToken;
+  authTokenHydrated = true;
+  try {
+    const stored = await AsyncStorage.getItem(AUTH_TOKEN_KEY);
+    if (stored) {
+      authToken = stored;
+    }
+  } catch {
+    // AsyncStorage read failed – continue with in-memory token
+  }
   return authToken;
 }
 

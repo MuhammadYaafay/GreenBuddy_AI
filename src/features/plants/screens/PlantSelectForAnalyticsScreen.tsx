@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useMemo } from 'react';
 import {
   View,
   Text,
@@ -9,10 +9,12 @@ import {
 } from 'react-native';
 import { TrendingUp, ChevronRight } from 'lucide-react-native';
 import { usePlantsStore } from '@/src/stores/plantsStore';
+import { useScansStore } from '@/src/stores/scansStore';
 import { ScreenContainer, AppHeader, EmptyState } from '@/src/shared/components';
 import { useTheme } from '@/src/shared/theme/ThemeContext';
 import { spacing, borderRadius } from '@/src/shared/theme/spacing';
 import { typography } from '@/src/shared/theme/typography';
+import { parseBackendDate } from '@/src/shared/utils/dateHelpers';
 import type { Plant } from '@/src/features/plants/data/plants.mock';
 
 interface PlantSelectForAnalyticsScreenProps {
@@ -23,6 +25,33 @@ interface PlantSelectForAnalyticsScreenProps {
 export function PlantSelectForAnalyticsScreen({ onSelectPlant, onBack }: PlantSelectForAnalyticsScreenProps) {
   const { colors, shadows } = useTheme();
   const plants = usePlantsStore((state) => state.plants);
+  const scans = useScansStore((state) => state.scans);
+
+  const latestScanByPlant = useMemo(() => {
+    const lookup = new Map<string, { timestamp: string; health_score?: number }>();
+    scans.forEach((scan) => {
+      if (!scan.plantId) return;
+      const existing = lookup.get(scan.plantId);
+      if (!existing) {
+        lookup.set(scan.plantId, { timestamp: scan.timestamp, health_score: scan.health_score });
+        return;
+      }
+      const existingDate = parseBackendDate(existing.timestamp).getTime();
+      const nextDate = parseBackendDate(scan.timestamp).getTime();
+      if (nextDate > existingDate) {
+        lookup.set(scan.plantId, { timestamp: scan.timestamp, health_score: scan.health_score });
+      }
+    });
+    return lookup;
+  }, [scans]);
+
+  const getDerivedScore = (plantId: string, fallback: number) => {
+    const latest = latestScanByPlant.get(plantId);
+    if (latest?.health_score != null) {
+      return Math.max(0, Math.min(100, Math.round(latest.health_score * 100)));
+    }
+    return fallback;
+  };
 
   const getHealthColor = (score: number) => {
     if (score >= 80) return colors.success;
@@ -30,7 +59,10 @@ export function PlantSelectForAnalyticsScreen({ onSelectPlant, onBack }: PlantSe
     return colors.error;
   };
 
-  const renderItem = ({ item }: { item: Plant }) => (
+  const renderItem = ({ item }: { item: Plant }) => {
+    const score = getDerivedScore(item.id, item.healthScore);
+
+    return (
     <TouchableOpacity
       style={[
         styles.row,
@@ -49,9 +81,9 @@ export function PlantSelectForAnalyticsScreen({ onSelectPlant, onBack }: PlantSe
           {item.type} · {item.location}
         </Text>
         <View style={styles.healthRow}>
-          <View style={[styles.healthDot, { backgroundColor: getHealthColor(item.healthScore) }]} />
+          <View style={[styles.healthDot, { backgroundColor: getHealthColor(score) }]} />
           <Text style={[styles.healthText, { color: colors.textTertiary }]}>
-            Health: {item.healthScore}%
+            Health: {score}%
           </Text>
         </View>
       </View>
@@ -59,7 +91,8 @@ export function PlantSelectForAnalyticsScreen({ onSelectPlant, onBack }: PlantSe
         <TrendingUp size={18} color={colors.primary} strokeWidth={2} />
       </View>
     </TouchableOpacity>
-  );
+    );
+  };
 
   return (
     <ScreenContainer scrollable={false}>

@@ -1,6 +1,5 @@
 import { create } from 'zustand';
 import type { ChatMessage } from '@/src/features/assistant/data/chatMessages.mock';
-import { chatMessagesData } from '@/src/features/assistant/data/chatMessages.mock';
 import { greenBuddyApi } from '@/src/shared/api/greenBuddyApi';
 
 interface ChatStore {
@@ -15,7 +14,7 @@ interface ChatStore {
 }
 
 export const useChatStore = create<ChatStore>((set) => ({
-  messages: chatMessagesData,
+  messages: [],
   activePlantId: null,
   isLoading: false,
   error: null,

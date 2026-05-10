@@ -1,10 +1,12 @@
-import React, { useRef } from 'react';
+import React, { useMemo, useRef } from 'react';
 import { View, Text, StyleSheet, Image, TouchableOpacity, Animated } from 'react-native';
 import { Droplets, MapPin } from 'lucide-react-native';
 import { useTheme } from '@/src/shared/theme/ThemeContext';
 import { spacing, borderRadius } from '@/src/shared/theme/spacing';
 import { typography } from '@/src/shared/theme/typography';
 import { Badge } from '@/src/shared/components';
+import { useScansStore } from '@/src/stores/scansStore';
+import { parseBackendDate } from '@/src/shared/utils/dateHelpers';
 import type { Plant } from '../data/plants.mock';
 
 interface PlantCardProps {
@@ -16,6 +18,29 @@ interface PlantCardProps {
 export function PlantCard({ plant, onPress, compact = false }: PlantCardProps) {
   const { colors, shadows } = useTheme();
   const scaleAnim = useRef(new Animated.Value(1)).current;
+  const scans = useScansStore((state) => state.scans);
+
+  const latestScan = useMemo(() => {
+    return scans
+      .filter((scan) => scan.plantId === plant.id)
+      .sort((a, b) => parseBackendDate(b.timestamp).getTime() - parseBackendDate(a.timestamp).getTime())[0];
+  }, [scans, plant.id]);
+
+  const derivedScore = useMemo(() => {
+    if (latestScan?.health_score != null) {
+      return Math.max(0, Math.min(100, Math.round(latestScan.health_score * 100)));
+    }
+    return plant.healthScore;
+  }, [latestScan, plant.healthScore]);
+
+  const derivedLabel = useMemo(() => {
+    if (!latestScan) return undefined;
+    if (latestScan.severity_label) return latestScan.severity_label;
+    if (latestScan.severity === 'healthy') return 'Healthy';
+    if (latestScan.severity === 'mild') return 'Low';
+    if (latestScan.severity === 'moderate') return 'Medium';
+    return 'High';
+  }, [latestScan]);
 
   const handlePressIn = () => {
     Animated.spring(scaleAnim, {
@@ -101,8 +126,8 @@ export function PlantCard({ plant, onPress, compact = false }: PlantCardProps) {
               {plant.name}
             </Text>
             <Badge
-              label={getHealthLabel(plant.healthScore)}
-              variant={getHealthVariant(plant.healthScore)}
+              label={derivedLabel || getHealthLabel(derivedScore)}
+              variant={getHealthVariant(derivedScore)}
               size="sm"
             />
           </View>
@@ -114,8 +139,8 @@ export function PlantCard({ plant, onPress, compact = false }: PlantCardProps) {
               style={[
                 styles.healthFill,
                 {
-                  width: `${plant.healthScore}%`,
-                  backgroundColor: getHealthColor(plant.healthScore),
+                  width: `${derivedScore}%`,
+                  backgroundColor: getHealthColor(derivedScore),
                 },
               ]}
             />
