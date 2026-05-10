@@ -22,9 +22,7 @@
         "android.permission.CAMERA",
         "android.permission.RECORD_AUDIO"
       ],
-      "package": "com.adiljava.greenbuddy",
-      "theme": "@android:style/Theme.Light.NoTitleBar",
-      "windowSoftInputMode": "adjustResize"
+      "package": "com.adiljava.greenbuddy"
     },
     "web": {
       "bundler": "metro",
