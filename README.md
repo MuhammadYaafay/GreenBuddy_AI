@@ -1,92 +1,64 @@
-# GreenBuddy Mobile UI
+# GreenBuddy Mobile App
 
-GreenBuddy is a modern, cross-platform mobile application designed to help users care for their plants with ease. Built using React Native and Expo, it offers a beautiful, intuitive interface and a suite of smart features for plant management, health monitoring, and AI-powered assistance.
+A cross-platform plant care app built with React Native and Expo. Users add their plants, scan leaves with the camera for a health diagnosis, get care schedules and alerts, and chat with an AI assistant for plant advice.
+
+This is the mobile front end. It talks to the GreenBuddy backend over a REST API.
 
 ## Features
 
-### 🌱 Home Dashboard
-- Personalized greeting with user name
-- Quick actions: Scan, Ask AI, View Schedule, Add Plant
-- Garden overview: total plants, healthy plants, plants needing care
-- Urgent alerts banner
-- Preview of your plants with quick access
+- Onboarding, registration and login
+- Home dashboard with garden overview and urgent alerts
+- Add and manage plants, with details, analytics and scan history
+- Camera or gallery plant scan with a diagnosis and treatment steps from the backend
+- Care schedule and recommendations
+- Alerts with unread count
+- AI assistant chat for plant questions
 
-### 🔔 Alerts
-- View and manage plant health alerts
-- Urgent and high-priority notifications
+## Tech stack
 
-### 🧠 AI Assistant
-- Chat with an AI assistant for plant care advice
-- Get instant answers to plant-related questions
+React Native, Expo (Expo Router), TypeScript, Zustand for state, React Navigation, Lucide icons.
 
-### 🔐 Authentication
-- Onboarding, login, and registration screens
-- Secure user management
+## Screenshots
 
-### 🪴 Plant Management
-- Add, view, and manage your plants
-- Plant details, analytics, and scan history
-- Health status and care recommendations
+_Screenshots and a short demo video will be added here._
 
-### 📅 Care Schedule
-- View and manage plant care schedules
-- Personalized recommendations
+## Run it locally
 
-### 📷 Plant Scanning
-- Scan plants using your device camera
-- Get explainable AI-powered diagnoses
-- View scan history and results
+Prerequisites: Node.js 18+ and the Expo Go app on your phone (or an emulator).
 
-### 👤 Profile
-- Edit user profile and preferences
-- Profile settings
-
-## Tech Stack
-- **React Native** (Expo)
-- **TypeScript**
-- **Zustand** for state management
-- **React Navigation** for routing
-- **Supabase** for backend integration
-- **Lucide** icons
-
-## Project Structure
-
-```
-app.json
-index.js
-package.json
-tsconfig.json
-src/
-  app/           # Navigation and root stacks
-  features/      # Feature modules (alerts, assistant, auth, care, home, plants, profile, scan)
-  shared/        # Shared UI components, theme, and utilities
-  stores/        # Zustand stores for state management
-assets/images/   # App icons and images
+```bash
+git clone https://github.com/MuhammadYaafay/GreenBuddy_AI.git
+cd GreenBuddy_AI
+npm install
+cp .env.example .env     # set EXPO_PUBLIC_API_BASE_URL
+npm run dev
 ```
 
-## Getting Started
+Then scan the QR code with Expo Go.
 
-1. **Install dependencies:**
-   ```sh
-   npm install
-   # or
-   pnpm install
-   ```
-2. **Start the development server:**
-   ```sh
-   npm run dev
-   ```
-3. **Run on your device:**
-   - Use Expo Go app or an emulator
+## Configuration
+
+| Variable | Purpose |
+|---|---|
+| `EXPO_PUBLIC_API_BASE_URL` | Base URL of the GreenBuddy backend API |
 
 ## Scripts
-- `npm run dev` — Start Expo development server
-- `npm run build` — Build the app for web
-- `npm run lint` — Lint the codebase
-- `npm run typecheck` — TypeScript type checking
 
-## Contributing
-Pull requests are welcome! For major changes, please open an issue first to discuss what you would like to change.
+- `npm run dev` starts the Expo dev server
+- `npm run typecheck` runs TypeScript checks
+- `npm run lint` lints the code
+- `npm run build:web` exports the web build
 
-## License
-[MIT](LICENSE)
+## Project structure
+
+```
+app/            Expo Router entry
+src/app/        Navigation (tabs and root stack)
+src/features/   alerts, assistant, auth, care, home, plants, profile, scan
+src/shared/     API client, UI components, theme
+src/stores/     Zustand stores
+```
+
+## Team
+
+Team project built with Adil Javed. This repository holds the mobile app.
